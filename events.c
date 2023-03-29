@@ -21,7 +21,7 @@
 #include "mapper.h"
 
 #define MAX_SIGNALS     16
-#define MAX_EVENTS      32
+#define MAX_EVENTS      512
 
 #define MSECS(t)        (1000 * ((t) / HZ) + 1000 * ((t) % HZ) / HZ)
 
