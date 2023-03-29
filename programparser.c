@@ -96,7 +96,7 @@ static void name_thread(int thread, char *name) {
 
 static int get_thread(char *name) {
     int i;
-    char msg[256];
+    char msg[512];
     for (i=0; i<8; i++) {
         if (strcmp(name, threadnames[i])==0) return i;
     }
@@ -272,7 +272,7 @@ void printcode() {
 
 static void expect(int type, char *token) {
     struct token t;
-    char msg[256];
+    char msg[512];
 
     t=readtoken();
     if (t.type!=type) {
@@ -291,7 +291,7 @@ static int symbol_exists(char *sym) {
 
 static void add_symbol(struct token symbol, int num, int global) {
     int i;
-    char msg[256];
+    char msg[512];
 
     if (nsymbols>=MAX_SYMBOLS) {
         reportline(symbol.line, symbol.pos, "Symbol table exhausted");
@@ -567,7 +567,7 @@ static void parse_unit() {
     struct token t;
     struct token id;
     int sym;
-    char msg[256];
+    char msg[512];
     t=readtoken();
     switch (t.type) {
         case ID:
@@ -887,7 +887,7 @@ static void parse_while() {
 
 static void parse_delay() {
     struct token t;
-    char msg[256];
+    char msg[512];
     int before=0, after=0, jump=0, reg=0;
     t=readtoken();
     if (t.type!='(') {
@@ -930,7 +930,7 @@ static void parse_delay() {
 
 static void parse_signal() {
     struct token t;
-    char msg[256];
+    char msg[512];
     t=readtoken();
     if (t.type!='(') {
         sprintf(msg, "( expected before %s", t.value);
@@ -952,7 +952,7 @@ static void parse_signal() {
 
 static void parse_wait() {
     struct token t;
-    char msg[256];
+    char msg[512];
     int before=0, after=0, test=0;
     t=readtoken();
     if (t.type!='(') {
@@ -988,7 +988,7 @@ static void parse_wait() {
 
 static void parse_press() {
     struct token t;
-    char msg[256];
+    char msg[512];
     int key, valid;
     t=readtoken();
     if (t.type!='(') {
@@ -1031,7 +1031,7 @@ static void parse_press() {
 
 static void parse_release() {
     struct token t;
-    char msg[256];
+    char msg[512];
     t=readtoken();
     int key, valid;
     if (t.type!='(') {
@@ -1120,7 +1120,7 @@ void parse_thread() {
 
 static void parse_assign(struct token id) {
     struct token t;
-    char msg[256];
+    char msg[512];
     int sym=symbol_exists(id.value);
     int ofs=0;
     if (sym<0) {
@@ -1199,7 +1199,7 @@ static void parse_assign(struct token id) {
 
 static void parse_statement() {
     struct token t;
-    char msg[256];
+    char msg[512];
 
     t=readtoken();
     if (t.type==';') {

@@ -10,3 +10,7 @@ reserve_js: reserve_js.o config.o
 
 clean:
 	rm -f reserve_js reserve_js.o loadmap loadmap.o dictionary.o mapparser.o programparser.o validkeys.o events.o vm.o devices.o config.o
+
+install: loadmap reserve_js
+	cp loadmap /usr/local/bin
+	cp reserve_js /usr/local/sbin

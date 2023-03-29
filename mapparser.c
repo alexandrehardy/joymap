@@ -519,7 +519,7 @@ static int known_key(char *s) {
 static void parse_valuepairs() {
     struct token key;
     struct token value;
-    char message[256];
+    char message[512];
     key=readtoken();
     while ((key.type!=NL)||(key.type!=EOF)) {
         if (key.type==NL) break;
@@ -853,7 +853,7 @@ static void parse_include() {
 
 static void parse_lines() {
     struct token t;
-    char message[256];
+    char message[512];
     t=peektoken();
     while (t.type!=EOF) {
         if (t.type==NL) {
