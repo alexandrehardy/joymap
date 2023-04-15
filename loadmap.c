@@ -13,7 +13,8 @@
 #include "mapper.h"
 #include "clock.h"
 
-#define TIMEOUT         20 //(50 times a second)
+#define TIMEOUT               20 //(50 times a second)
+#define DEVICE_POLL_TIMER     2000 // every two seconds
 
 int main(int argc, char *argv[]) {
     int i;
@@ -22,6 +23,7 @@ int main(int argc, char *argv[]) {
     int div=1;
     int ofs=0;
     int timeout;
+    int device_poll_timer;
     int start;
     int stop;
 
@@ -47,9 +49,9 @@ int main(int argc, char *argv[]) {
     if ( argc > 0 )
         fmap = fopen(argv[0], "r");
     else {
-		printf("Reading configuration from stdin\n");
+        printf("Reading configuration from stdin\n");
         fmap = stdin;
-	}
+    }
 
     if (fmap==NULL) {
         perror("Failed to open map");
@@ -87,14 +89,22 @@ int main(int argc, char *argv[]) {
     }
 
     timeout = TIMEOUT;
+    device_poll_timer = DEVICE_POLL_TIMER;
     while (1) {
         start = clock_millis();
         poll_joystick_loop(timeout);
         stop = clock_millis();
         timeout -= stop - start;
+        device_poll_timer -= stop - start;
         /* We silently ignore skipped iterations .... */
         while (timeout <= 0)
             timeout += TIMEOUT;
+        if (device_poll_timer <= 0) {
+			update_event_handlers();
+            install_event_handlers();
+		}
+        while (device_poll_timer <= 0)
+            device_poll_timer += DEVICE_POLL_TIMER;
     }
 
     mapper_code_uninstall();
