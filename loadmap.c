@@ -100,9 +100,9 @@ int main(int argc, char *argv[]) {
         while (timeout <= 0)
             timeout += TIMEOUT;
         if (device_poll_timer <= 0) {
-			update_event_handlers();
+            update_event_handlers();
             install_event_handlers();
-		}
+        }
         while (device_poll_timer <= 0)
             device_poll_timer += DEVICE_POLL_TIMER;
     }

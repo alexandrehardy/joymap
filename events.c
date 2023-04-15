@@ -43,16 +43,16 @@ struct mapping {
     __uint16_t product;
     int jsnum;
     int mapped;
-	int removed;
-	int locked;
+    int removed;
+    int locked;
     //two maps, one for shifted, and one for not shifted
     struct shift_map map[2];
 };
 
 struct event_device {
-	int fd;
-	int removed;
-	struct mapping *mapping;
+    int fd;
+    int removed;
+    struct mapping *mapping;
 };
 
 static int shifted=0;
@@ -109,58 +109,58 @@ struct mapping *get_device(__uint16_t vendor, __uint16_t product) {
 }
 
 void grab_device(struct mapping *device) {
-	int r;
+    int r;
 
-	if (!device->mapped) {
-		return;
-	}
-	if (device->removed) {
-		return;
-	}
-	if (device->locked) {
-		return;
-	}
+    if (!device->mapped) {
+        return;
+    }
+    if (device->removed) {
+        return;
+    }
+    if (device->locked) {
+        return;
+    }
     r = ioctl(device->fd, EVIOCGRAB, 1);
     if (r < 0) {
         perror("Failed to grab device");
         fprintf(stderr, "Failed to lock device with vendor=0x%04x, product=0x%04x. Continuing anyway...\n", device->vendor, device->product);
     }
-	device->locked = 1;
+    device->locked = 1;
 }
 
 void update_event_handlers() {
-	int i, r;
+    int i, r;
     struct input_id id;
-	struct mapping *device;
+    struct mapping *device;
 
     for (i=0; i<MAX_EVENTS; i++) {
-		if (!event_devices[i].fd)
-			continue;
-    	r = ioctl(event_devices[i].fd, EVIOCGID, &id);
-		device = event_devices[i].mapping;
+        if (!event_devices[i].fd)
+            continue;
+        r = ioctl(event_devices[i].fd, EVIOCGID, &id);
+        device = event_devices[i].mapping;
         if (r < 0) {
-			if (device != NULL) {
-        		fprintf(stderr, "Device removed (vendor=0x%04x, product=0x%04x)\n", device->vendor, device->product);
-				device->removed = 1;
-				device->locked = 0;
-				device->fd = 0;
-				event_devices[i].mapping = NULL;
-				event_devices[i].removed = 1;
-				close(event_devices[i].fd);
-				event_devices[i].fd = 0;
-			}
+            if (device != NULL) {
+                fprintf(stderr, "Device removed (vendor=0x%04x, product=0x%04x)\n", device->vendor, device->product);
+                device->removed = 1;
+                device->locked = 0;
+                device->fd = 0;
+                event_devices[i].mapping = NULL;
+                event_devices[i].removed = 1;
+                close(event_devices[i].fd);
+                event_devices[i].fd = 0;
+            }
         } else if (device != NULL) {
-        	if ((id.vendor != device->vendor) || (id.product != device->product)) {
-        		fprintf(stderr, "Device removed (vendor=0x%04x, product=0x%04x)\n", device->vendor, device->product);
-				device->removed = 1;
-				device->locked = 0;
-				device->fd = 0;
-				event_devices[i].mapping = NULL;
-				event_devices[i].removed = 1;
-				close(event_devices[i].fd);
-				event_devices[i].fd = 0;
-			}
-		} else {
+            if ((id.vendor != device->vendor) || (id.product != device->product)) {
+                fprintf(stderr, "Device removed (vendor=0x%04x, product=0x%04x)\n", device->vendor, device->product);
+                device->removed = 1;
+                device->locked = 0;
+                device->fd = 0;
+                event_devices[i].mapping = NULL;
+                event_devices[i].removed = 1;
+                close(event_devices[i].fd);
+                event_devices[i].fd = 0;
+            }
+        } else {
             char devname[256];
             memset(devname, 0, 256);
             r = ioctl(event_devices[i].fd, EVIOCGNAME(255), devname);
@@ -168,17 +168,17 @@ void update_event_handlers() {
                 continue;
             }
             fprintf(stderr, "Found device %s (vendor=0x%04x, product=0x%04x)\n", devname, id.vendor, id.product);
-			event_devices[i].removed = 0;
-			device = get_device(id.vendor, id.product);
-			if (device != NULL) {
-				device->fd = event_devices[i].fd;
-				device->removed = 0;
-				device->locked = 0;
-			}
-			event_devices[i].mapping = device;
-			grab_device(device);
-		}
-	}
+            event_devices[i].removed = 0;
+            device = get_device(id.vendor, id.product);
+            if (device != NULL) {
+                device->fd = event_devices[i].fd;
+                device->removed = 0;
+                device->locked = 0;
+            }
+            event_devices[i].mapping = device;
+            grab_device(device);
+        }
+    }
 }
 
 //install after creating joysticks and code joystick
@@ -191,10 +191,10 @@ void install_event_handlers() {
     int i, r;
     char name[256];
     struct input_id id;
-	struct mapping *mapping;
+    struct mapping *mapping;
 
     for (i=0; i<MAX_EVENTS; i++) {
-		if (event_devices[i].fd != 0) {
+        if (event_devices[i].fd != 0) {
             continue;
         }
         sprintf(name, "%s%d", get_config(EVENT_DEV), i);
@@ -202,7 +202,7 @@ void install_event_handlers() {
         if (fd<0) {
             event_devices[i].fd = 0;
             event_devices[i].removed = 1;
-			event_devices[i].mapping = NULL;
+            event_devices[i].mapping = NULL;
         } else {
             r = ioctl(fd, EVIOCGID, &id);
             if (r < 0) {
@@ -211,9 +211,9 @@ void install_event_handlers() {
             }
             if ((id.vendor==0x00ff)&&(id.product!=0x0000)) {
                 close(fd);
-            	event_devices[i].fd = 0;
-            	event_devices[i].removed = 1;
-				event_devices[i].mapping = NULL;
+                event_devices[i].fd = 0;
+                event_devices[i].removed = 1;
+                event_devices[i].mapping = NULL;
                 continue;
             }
             char devname[256];
@@ -224,16 +224,16 @@ void install_event_handlers() {
                 exit(1);
             }
             fprintf(stderr, "Found device %s (vendor=0x%04x, product=0x%04x)\n", devname, id.vendor, id.product);
-			event_devices[i].fd = fd;
-			event_devices[i].removed = 0;
-			mapping = get_device(id.vendor, id.product);
-			if (mapping != NULL) {
-				mapping->fd = fd;
-				mapping->removed = 0;
-				mapping->locked = 0;
-			}
-			event_devices[i].mapping = mapping;
-			grab_device(mapping);
+            event_devices[i].fd = fd;
+            event_devices[i].removed = 0;
+            mapping = get_device(id.vendor, id.product);
+            if (mapping != NULL) {
+                mapping->fd = fd;
+                mapping->removed = 0;
+                mapping->locked = 0;
+            }
+            event_devices[i].mapping = mapping;
+            grab_device(mapping);
         }
     }
 }
@@ -552,7 +552,7 @@ void remap_axis(struct program_axis_remap *axis) {
     mapper = get_device(axis->vendor, axis->product);
 
     if (mapper==NULL) return;
-	grab_device(mapper);
+    grab_device(mapper);
     mapper->mapped=1;
 
     shifted=0;
@@ -570,7 +570,7 @@ void remap_button(struct program_button_remap *btn) {
     mapper = get_device(btn->vendor, btn->product);
 
     if (mapper==NULL) return;
-	grab_device(mapper);
+    grab_device(mapper);
     mapper->mapped=1;
 
     shifted=0;
