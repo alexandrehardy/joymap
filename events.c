@@ -124,6 +124,8 @@ void grab_device(struct mapping *device) {
     if (r < 0) {
         perror("Failed to grab device");
         fprintf(stderr, "Failed to lock device with vendor=0x%04x, product=0x%04x. Continuing anyway...\n", device->vendor, device->product);
+    } else {
+        fprintf(stderr, "Locked device, vendor=0x%04x, product=0x%04x\n", device->vendor, device->product);
     }
     device->locked = 1;
 }
@@ -174,9 +176,9 @@ void update_event_handlers() {
                 device->fd = event_devices[i].fd;
                 device->removed = 0;
                 device->locked = 0;
+                grab_device(device);
             }
             event_devices[i].mapping = device;
-            grab_device(device);
         }
     }
 }
@@ -231,9 +233,9 @@ void install_event_handlers() {
                 mapping->fd = fd;
                 mapping->removed = 0;
                 mapping->locked = 0;
+                grab_device(mapping);
             }
             event_devices[i].mapping = mapping;
-            grab_device(mapping);
         }
     }
 }
@@ -552,8 +554,8 @@ void remap_axis(struct program_axis_remap *axis) {
     mapper = get_device(axis->vendor, axis->product);
 
     if (mapper==NULL) return;
-    grab_device(mapper);
     mapper->mapped=1;
+    grab_device(mapper);
 
     shifted=0;
     if (axis->flags&FLAG_SHIFT) shifted=1;
@@ -570,8 +572,8 @@ void remap_button(struct program_button_remap *btn) {
     mapper = get_device(btn->vendor, btn->product);
 
     if (mapper==NULL) return;
-    grab_device(mapper);
     mapper->mapped=1;
+    grab_device(mapper);
 
     shifted=0;
     if (btn->flags&FLAG_SHIFT) shifted=1;
