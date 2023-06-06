@@ -19,35 +19,23 @@
 int main(int argc, char *argv[]) {
     int i;
     int parse_err;
-    int mult=1;
-    int div=1;
-    int ofs=0;
     int timeout;
     int device_poll_timer;
     int start;
     int stop;
+	char *config_file = NULL;
 
     cmdline_config(argc, argv);
     ++argv, --argc;  /* skip over program name */
 
-    if (argc > 0) {
-        if (strcmp(argv[0], "-8")==0) {
-            ++argv, --argc;
-            mult=256;
-            div=1;
-            ofs=32767;
-        }
-    }
-
-    if (argc > 0) {
-        if (strcmp(argv[0], "-d")==0) {
-            ++argv, --argc;
-            set_dynamic_calibrate(1);
-        }
-    }
-
-    if ( argc > 0 )
-        fmap = fopen(argv[0], "r");
+	for (i=0; i<argc; i++) {
+		if (argv[i][0] != '-') {
+			config_file = argv[i];
+			break;
+		}
+	}
+    if ( config_file != NULL )
+        fmap = fopen(config_file, "r");
     else {
         printf("Reading configuration from stdin\n");
         fmap = stdin;
@@ -71,7 +59,6 @@ int main(int argc, char *argv[]) {
         }
 
         register_devices();
-        set_scale_factor(mult, div, ofs);
         install_event_handlers();
         printf("%d button assignments.\n", nbuttons);
         for (i=0; i<nbuttons; i++)

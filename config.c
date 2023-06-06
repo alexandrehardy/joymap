@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include "config.h"
+#include "mapper.h"
 
 char *current_config[CONFIG_MAX] = {
     /* UINPUT_DEV */
@@ -11,12 +12,28 @@ char *current_config[CONFIG_MAX] = {
     NULL,
 };
 
-char *cmdline_arg[CONFIG_MAX] = {
+struct parameter {
+    char *name;
+    int has_value;
+    void (*handler)(void);
+};
+
+void set_8bit_calibration(void) {
+    set_scale_factor(256, 1, 32767);
+}
+
+void set_dynamic_calibration(void) {
+    set_dynamic_calibrate(1);
+}
+
+struct parameter cmdline_arg[CONFIG_MAX] = {
     /* UINPUT_DEV */
-    "--uinput_dev",
+    {"--uinput_dev", 1, NULL},
     /* EVENT_DEV */
-    "--event_dev",
-    NULL,
+    {"--event_dev", 1, NULL},
+    {"-d", 0, set_dynamic_calibration},
+    {"-8", 0, set_8bit_calibration},
+    {NULL, 0, NULL}
 };
 
 char *get_config(int key) {
@@ -40,8 +57,8 @@ char *set_config(int key, char *value) {
 
 int match_config(char *arg) {
     int i=0;
-    while (cmdline_arg[i] != NULL) {
-        if (strcmp(cmdline_arg[i], arg) == 0)
+    while (cmdline_arg[i].name != NULL) {
+        if (strcmp(cmdline_arg[i].name, arg) == 0)
             return i;
         i++;
     }
@@ -53,10 +70,14 @@ void cmdline_config(int argc, char *argv[]) {
     for (i=0; i<argc; i++) {
         index = match_config(argv[i]);
         if (index >= 0) {
-            if (i + 1 >= argc) {
-                fprintf(stderr, "Missing argument for: %s\n", argv[i]);
+            if (cmdline_arg[index].has_value) {
+                if (i + 1 >= argc) {
+                    fprintf(stderr, "Missing argument for: %s\n", argv[i]);
+                }
+                current_config[index] = argv[++i];
+            } else {
+                cmdline_arg[index].handler();
             }
-            current_config[index] = argv[++i];
         }
     }
 }

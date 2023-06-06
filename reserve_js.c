@@ -26,6 +26,13 @@
         exit(1);\
     }
 
+// Place holder functions for configuration
+void set_scale_factor(int mult, int div, int ofs) {
+}
+
+void set_dynamic_calibrate(int on) {
+}
+
 void register_devices() {
     int i, j, r;
     struct uinput_user_dev dev;
