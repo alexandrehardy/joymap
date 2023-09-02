@@ -2,8 +2,8 @@
 CFLAGS+=-Wall -Werror -g
 all: loadmap reserve_js
 
-loadmap: loadmap.o dictionary.o mapparser.o programparser.o validkeys.o events.o vm.o devices.o config.o
-	$(CC) -g -o loadmap loadmap.o dictionary.o mapparser.o programparser.o validkeys.o events.o vm.o devices.o config.o
+loadmap: loadmap.o dictionary.o mapparser.o programparser.o validkeys.o events.o vm.o devices.o config.o daemon.o
+	$(CC) -g -o loadmap loadmap.o dictionary.o mapparser.o programparser.o validkeys.o events.o vm.o devices.o config.o daemon.o
 
 reserve_js: reserve_js.o config.o
 	$(CC) -g -o reserve_js reserve_js.o config.o

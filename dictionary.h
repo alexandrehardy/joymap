@@ -3,9 +3,9 @@
 #include <stdlib.h>
 
 typedef struct entry {
-	char *key;
-	char *value;
-	struct entry * next;
+    char *key;
+    char *value;
+    struct entry * next;
 } entry;
 
 typedef struct entry *dictionary;

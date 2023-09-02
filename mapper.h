@@ -2,7 +2,7 @@
 #define __mapper_h
 
 #include "program.h"
-#define BUS_JOYMAP		0xEF
+#define BUS_JOYMAP        0xEF
 
 void poll_joystick_loop();
 void install_event_handlers();
@@ -43,5 +43,7 @@ void printcode();
 void repeat_mouse_move();
 void set_scale_factor(int mult, int div, int ofs);
 void set_dynamic_calibrate(int on);
+void kill_running_joymap();
+void daemonize();
 
 #endif

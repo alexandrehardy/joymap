@@ -23,17 +23,17 @@ int main(int argc, char *argv[]) {
     int device_poll_timer;
     int start;
     int stop;
-	char *config_file = NULL;
+    char *config_file = NULL;
 
     cmdline_config(argc, argv);
     ++argv, --argc;  /* skip over program name */
 
-	for (i=0; i<argc; i++) {
-		if (argv[i][0] != '-') {
-			config_file = argv[i];
-			break;
-		}
-	}
+    for (i=0; i<argc; i++) {
+        if (argv[i][0] != '-') {
+            config_file = argv[i];
+            break;
+        }
+    }
     if ( config_file != NULL )
         fmap = fopen(config_file, "r");
     else {
@@ -50,6 +50,8 @@ int main(int argc, char *argv[]) {
     program.code[0]=HALT;
     parse_err=parse_map();
     if (!parse_err) {
+        kill_running_joymap();
+        daemonize();
         printf("%d joysticks.\n", njoysticks);
         set_num_joysticks(njoysticks);
         for (i=0; i<njoysticks; i++) {
