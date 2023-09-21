@@ -50,8 +50,10 @@ int main(int argc, char *argv[]) {
     program.code[0]=HALT;
     parse_err=parse_map();
     if (!parse_err) {
-        kill_running_joymap();
-        daemonize();
+        if (should_daemonize()) {
+            kill_running_joymap();
+            daemonize();
+        }
         printf("%d joysticks.\n", njoysticks);
         set_num_joysticks(njoysticks);
         for (i=0; i<njoysticks; i++) {

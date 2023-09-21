@@ -45,5 +45,7 @@ void set_scale_factor(int mult, int div, int ofs);
 void set_dynamic_calibrate(int on);
 void kill_running_joymap();
 void daemonize();
+void set_daemonize(int set);
+int should_daemonize();
 
 #endif
