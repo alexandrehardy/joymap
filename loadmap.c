@@ -24,6 +24,7 @@ int main(int argc, char *argv[]) {
     int start;
     int stop;
     char *config_file = NULL;
+    FILE *fmap = NULL;
 
     cmdline_config(argc, argv);
     ++argv, --argc;  /* skip over program name */
@@ -34,9 +35,10 @@ int main(int argc, char *argv[]) {
             break;
         }
     }
-    if ( config_file != NULL )
-        fmap = fopen(config_file, "r");
-    else {
+    if ( config_file != NULL ) {
+        fmap = open_file(config_file);
+        set_base_directory(config_file);
+	} else {
         printf("Reading configuration from stdin\n");
         fmap = stdin;
     }
@@ -45,6 +47,7 @@ int main(int argc, char *argv[]) {
         perror("Failed to open map");
         return 1;
     }
+    set_mapper_file(fmap);
 
     program.program=PROGRAM_CODE;
     program.code[0]=HALT;

@@ -65,7 +65,6 @@ struct scriptmap {
     int device;
 };
 
-extern FILE *fmap;
 extern FILE *pfile;
 extern int line;
 extern int cpos;
@@ -82,6 +81,9 @@ void init_tokenizer();
 int numeric(char *s);
 int parse_map(void);
 int parse_program(char *program, struct program_code *code);
+FILE *open_file(char *name);
+void set_base_directory(char *filename);
+void set_mapper_file(FILE *file);
 
 extern struct program_code program;
 #define MAX_ASSIGN 1024

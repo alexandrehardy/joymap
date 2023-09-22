@@ -845,7 +845,7 @@ static void parse_include() {
     }
     //printf("\"%s\"\n", include);
     backup=pfile;
-    pfile=fopen(include, "r");
+    pfile=open_file(include);
     if (pfile==NULL) reportline(t.line, t.pos, "Could not find specified file");
     else parse_lines();
     pfile=backup;
@@ -908,3 +908,6 @@ int parse_map(void) {
     return error;
 }
 
+void set_mapper_file(FILE *file) {
+    fmap = file;
+}

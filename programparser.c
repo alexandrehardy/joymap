@@ -1262,7 +1262,7 @@ static void parse_script() {
 }
 
 int parse_program(char *program, struct program_code *code) {
-    FILE *cfile=fopen(program, "r");
+    FILE *cfile=open_file(program);
     tokenizer=programtoken;
     if (cfile==NULL) {
         printf("File not found %s.\n", program);
