@@ -20,19 +20,19 @@ FILE *open_file(char *name) {
     }
 
     file = fopen(name, "r");
-	if (file != NULL) {
-		return file;
-	}
+    if (file != NULL) {
+        return file;
+    }
 
     if (base_directory != NULL) {
-	    strcpy(temppath, base_directory);
-    	strcat(temppath, "/");
-    	strcat(temppath, name);
-    	file = fopen(temppath, "r");
-    	if (file != NULL) {
-        	return file;
-    	}
-	}
+        strcpy(temppath, base_directory);
+        strcat(temppath, "/");
+        strcat(temppath, name);
+        file = fopen(temppath, "r");
+        if (file != NULL) {
+            return file;
+        }
+    }
 
     environ = getenv("JOYMAP_PATH");
     if (environ == NULL) {

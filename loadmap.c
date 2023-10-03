@@ -38,7 +38,7 @@ int main(int argc, char *argv[]) {
     if ( config_file != NULL ) {
         fmap = open_file(config_file);
         set_base_directory(config_file);
-	} else {
+    } else {
         printf("Reading configuration from stdin\n");
         fmap = stdin;
     }

@@ -53,15 +53,15 @@ struct mapping {
 };
 
 struct calibration {
-	int min;
-	int max;
+    int min;
+    int max;
 };
 
 struct event_device {
     int fd;
     int removed;
     struct mapping *mapping;
-	struct calibration calibration[ABS_MAX+1];
+    struct calibration calibration[ABS_MAX+1];
 };
 
 static int shifted=0;

@@ -52,7 +52,7 @@ void kill_running_joymap() {
         return;
     }
     kill(pid, SIGTERM);
-	sleep(1);
+    sleep(1);
 }
 
 void daemonize() {
