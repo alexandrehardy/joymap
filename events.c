@@ -363,7 +363,7 @@ static inline int recalibrate(struct event_device *device, int axis, int value) 
             value = calibration.max;
     }
     // sigh. use floating point because I am too lazy (right now) to work out an overflow free integer version
-    value = ((value - calibration.min) * 65536.0) / (calibration.max - calibration.min) - 32767;
+    value = ((value - calibration.min) * 65536.0) / (calibration.max - calibration.min) - 32768;
     if (value < -32767) value = -32767;
     if (value > 32767) value = 32767;
     return value;
@@ -402,7 +402,7 @@ void poll_joystick_loop() {
                             process_key(poll_mapper[i], ev[j].code, ev[j].value);
                     }
                     if (ev[j].type==EV_ABS) {
-                        value = recalibrate(poll_mapper[i]->event_device, j, ev[j].value);
+                        value = recalibrate(poll_mapper[i]->event_device, ev[j].code, ev[j].value);
                         process_axis(poll_mapper[i], ev[j].code, value);
                     }
                 }
@@ -543,7 +543,7 @@ static void process_axis(struct mapping *mapper, int axis, int value) {
                 value = axes_remap[axis]->max;
         }
         // sigh. use floating point because I am too lazy (right now) to work out an overflow free integer version
-        value = ((value - axes_remap[axis]->min) * 65536.0) / (axes_remap[axis]->max - axes_remap[axis]->min) - 32767;
+        value = ((value - axes_remap[axis]->min) * 65536.0) / (axes_remap[axis]->max - axes_remap[axis]->min) - 32768;
         if (value < -32767) value = -32767;
         if (value > 32767) value = 32767;
     }
