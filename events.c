@@ -43,6 +43,7 @@ struct mapping {
     int fd; /* /dev/input/event* file descriptor */
     __uint16_t vendor;
     __uint16_t product;
+    int event_id;
     int jsnum;
     int mapped;
     int removed;
@@ -76,7 +77,53 @@ void set_event_input_calibrate(int set) {
     event_calibrate = set;
 }
 
-struct mapping *get_device(__uint16_t vendor, __uint16_t product) {
+struct mapping *get_device_by_id(__uint16_t event_id) {
+    struct mapping *mapper;
+    int i, j;
+
+    mapper = NULL;
+    for (i=0; i<MAX_DEVICES; i++) {
+        if (devices[i])
+            if (devices[i]->event_id==event_id)
+                mapper=devices[i];
+    }
+
+    if (mapper)
+        return mapper;
+
+    for (i=0; (mapper==NULL) && (i<MAX_DEVICES); i++) {
+        if (!devices[i]) {
+            mapper = devices[i] = (struct mapping *)malloc(sizeof(struct mapping));
+            mapper->fd = -1;
+            mapper->vendor = 0;
+            mapper->product = 0;
+            mapper->jsnum = -1;
+            mapper->mapped = 0;
+            mapper->removed = 1;
+            mapper->locked = 0;
+            mapper->event_id = event_id;
+
+            for (j=0; j<KEY_MAX+1; j++) {
+                mapper->map[0].button_press[j]=NULL;
+                mapper->map[0].button_release[j]=NULL;
+                mapper->map[1].button_press[j]=NULL;
+                mapper->map[1].button_release[j]=NULL;
+            }
+
+            for (j=0; j<ABS_MAX+1; j++) {
+                mapper->map[0].axes[j]=NULL;
+                mapper->map[1].axes[j]=NULL;
+            }
+        }
+    }
+
+    if (mapper == NULL) {
+        fprintf(stderr, "No allocated device for id=%d\n", event_id);
+    }
+    return mapper;
+}
+
+struct mapping *get_device_by_vendor(__uint16_t vendor, __uint16_t product) {
     struct mapping *mapper;
     int i, j;
 
@@ -101,6 +148,7 @@ struct mapping *get_device(__uint16_t vendor, __uint16_t product) {
             mapper->mapped = 0;
             mapper->removed = 1;
             mapper->locked = 0;
+            mapper->event_id = -1;
 
             for (j=0; j<KEY_MAX+1; j++) {
                 mapper->map[0].button_press[j]=NULL;
@@ -120,6 +168,13 @@ struct mapping *get_device(__uint16_t vendor, __uint16_t product) {
         fprintf(stderr, "No allocated device for vendor=0x%04x product=0x%04x\n", vendor, product);
     }
     return mapper;
+}
+
+struct mapping *get_device(__uint16_t vendor, __uint16_t product, __uint16_t event_id) {
+    if (vendor || product) {
+        return get_device_by_vendor(vendor, product);
+    }
+    return get_device_by_id(event_id);
 }
 
 void grab_device(struct mapping *device) {
@@ -161,6 +216,7 @@ void update_event_handlers() {
                 device->removed = 1;
                 device->locked = 0;
                 device->fd = 0;
+                device->event_id = -1;
                 event_devices[i].mapping = NULL;
                 event_devices[i].removed = 1;
                 close(event_devices[i].fd);
@@ -172,6 +228,7 @@ void update_event_handlers() {
                 device->removed = 1;
                 device->locked = 0;
                 device->fd = 0;
+                device->event_id = -1;
                 event_devices[i].mapping = NULL;
                 event_devices[i].removed = 1;
                 close(event_devices[i].fd);
@@ -186,12 +243,13 @@ void update_event_handlers() {
             }
             fprintf(stderr, "Found device %s (vendor=0x%04x, product=0x%04x)\n", devname, id.vendor, id.product);
             event_devices[i].removed = 0;
-            device = get_device(id.vendor, id.product);
+            device = get_device(id.vendor, id.product, i);
             if (device != NULL) {
                 device->fd = event_devices[i].fd;
                 device->removed = 0;
                 device->locked = 0;
                 device->event_device = event_devices + i;
+                device->event_id = i;
                 grab_device(device);
                 if (event_calibrate) {
                     for (j = 0; j < ABS_MAX + 1; j++) {
@@ -257,12 +315,13 @@ void install_event_handlers() {
             fprintf(stderr, "Found device %s (vendor=0x%04x, product=0x%04x)\n", devname, id.vendor, id.product);
             event_devices[i].fd = fd;
             event_devices[i].removed = 0;
-            mapping = get_device(id.vendor, id.product);
+            mapping = get_device(id.vendor, id.product, i);
             if (mapping != NULL) {
                 mapping->fd = fd;
                 mapping->removed = 0;
                 mapping->locked = 0;
                 mapping->event_device = event_devices + i;
+                mapping->event_id = i;
                 grab_device(mapping);
                 if (event_calibrate) {
                     for (j = 0; j < ABS_MAX + 1; j++) {
@@ -624,7 +683,7 @@ void remap_axis(struct program_axis_remap *axis) {
     if (axis->program!=PROGRAM_AXIS_REMAP) return;
     if (axis->srcaxis>ABS_MAX) return;
 
-    mapper = get_device(axis->vendor, axis->product);
+    mapper = get_device(axis->vendor, axis->product, axis->joystick);
 
     if (mapper==NULL) return;
     mapper->mapped=1;
@@ -642,7 +701,7 @@ void remap_button(struct program_button_remap *btn) {
     if (btn->program!=PROGRAM_BUTTON_REMAP) return;
     if (btn->srcbutton>KEY_MAX) return;
 
-    mapper = get_device(btn->vendor, btn->product);
+    mapper = get_device(btn->vendor, btn->product, btn->joystick);
 
     if (mapper==NULL) return;
     mapper->mapped=1;
@@ -663,9 +722,9 @@ void remap_button(struct program_button_remap *btn) {
     }
 }
 
-void set_joystick_number(__uint16_t vendor, __uint16_t product, int device) {
+void set_joystick_number(__uint16_t vendor, __uint16_t product, __uint16_t event_id, int device) {
     struct mapping *mapper;
-    mapper = get_device(vendor, product);
+    mapper = get_device(vendor, product, event_id);
 
     if (mapper==NULL) return;
     mapper->mapped=1;
