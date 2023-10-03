@@ -15,6 +15,18 @@ to applications that have limited configurability with
 regard to joysticks. The joystick mapper kernel drivers
 must be loaded before any joystick drivers to ensure
 a consistent and sensible mapping.
+\section*{Where to place configuration files}
+The joystick mapper will read files from the absolute path
+provided on the command line. If a relative path is
+given, then the joystick mapper will search for the file
+in the colon separate list of paths specified in the environment
+variable \verb|JOYMAP_PATH|. This also applies to code files.
+If the file is not found in those paths, then the file
+is searched for in the current directory.
+
+Note that code files will first be searched for in the same
+location as the configuration files before trying \verb|JOYMAP_PATH|.
+
 \section*{Configuration file format}
 The configuration file consists of several lines.
 Each line is a mapping from some joystick event
