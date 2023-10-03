@@ -30,11 +30,16 @@ void set_background(void) {
     set_daemonize(1);
 }
 
+void set_input_calibration(void) {
+    set_event_input_calibrate(1);
+}
+
 struct parameter cmdline_arg[CONFIG_MAX] = {
     /* UINPUT_DEV */
     {"--uinput_dev", 1, NULL},
     /* EVENT_DEV */
     {"--event_dev", 1, NULL},
+    {"-c", 0, set_input_calibration},
     {"-d", 0, set_dynamic_calibration},
     {"-8", 0, set_8bit_calibration},
     {"-b", 0, set_background},

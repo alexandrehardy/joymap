@@ -37,6 +37,8 @@ struct shift_map {
     struct program_axis_remap *axes[ABS_MAX+1];
 };
 
+struct event_device;
+
 struct mapping {
     int fd; /* /dev/input/event* file descriptor */
     __uint16_t vendor;
@@ -47,20 +49,32 @@ struct mapping {
     int locked;
     //two maps, one for shifted, and one for not shifted
     struct shift_map map[2];
+    struct event_device *event_device;
+};
+
+struct calibration {
+	int min;
+	int max;
 };
 
 struct event_device {
     int fd;
     int removed;
     struct mapping *mapping;
+	struct calibration calibration[ABS_MAX+1];
 };
 
 static int shifted=0;
+static int event_calibrate=0;
 static __uint16_t shift_vendor;
 static __uint16_t shift_product;
 static __uint16_t shift_button;
 struct mapping *devices[MAX_DEVICES];
 struct event_device event_devices[MAX_EVENTS] = {0};
+
+void set_event_input_calibrate(int set) {
+    event_calibrate = set;
+}
 
 struct mapping *get_device(__uint16_t vendor, __uint16_t product) {
     struct mapping *mapper;
@@ -131,9 +145,10 @@ void grab_device(struct mapping *device) {
 }
 
 void update_event_handlers() {
-    int i, r;
+    int i, j, r;
     struct input_id id;
     struct mapping *device;
+    struct input_absinfo info;
 
     for (i=0; i<MAX_EVENTS; i++) {
         if (!event_devices[i].fd)
@@ -176,7 +191,20 @@ void update_event_handlers() {
                 device->fd = event_devices[i].fd;
                 device->removed = 0;
                 device->locked = 0;
+                device->event_device = event_devices + i;
                 grab_device(device);
+                if (event_calibrate) {
+                    for (j = 0; j < ABS_MAX + 1; j++) {
+                        r = ioctl(event_devices[i].fd, EVIOCGABS(j), &info);
+                        if (r == 0) {
+                            event_devices[i].calibration[j].min = info.minimum;
+                            event_devices[i].calibration[j].max = info.maximum;
+                        } else {
+                            event_devices[i].calibration[j].min = 0;
+                            event_devices[i].calibration[j].max = 0;
+                        }
+                    }
+                }
             }
             event_devices[i].mapping = device;
         }
@@ -190,10 +218,11 @@ void update_event_handlers() {
 //the code joystick is 0xff and product 0x00
 //the code joystick must be handled by our code
 void install_event_handlers() {
-    int i, r;
+    int i, j, r;
     char name[256];
     struct input_id id;
     struct mapping *mapping;
+    struct input_absinfo info;
 
     for (i=0; i<MAX_EVENTS; i++) {
         if (event_devices[i].fd != 0) {
@@ -233,13 +262,53 @@ void install_event_handlers() {
                 mapping->fd = fd;
                 mapping->removed = 0;
                 mapping->locked = 0;
+                mapping->event_device = event_devices + i;
                 grab_device(mapping);
+                if (event_calibrate) {
+                    for (j = 0; j < ABS_MAX + 1; j++) {
+                        r = ioctl(event_devices[i].fd, EVIOCGABS(j), &info);
+                        if (r == 0) {
+                            event_devices[i].calibration[j].min = info.minimum;
+                            event_devices[i].calibration[j].max = info.maximum;
+                        } else {
+                            event_devices[i].calibration[j].min = 0;
+                            event_devices[i].calibration[j].max = 0;
+                        }
+                    }
+                }
             }
             event_devices[i].mapping = mapping;
         }
     }
 }
 
+static inline int recalibrate(struct event_device *device, int axis, int value) {
+    if (device == NULL) {
+        return value;
+    }
+
+    struct calibration calibration = device->calibration[axis];
+    if (calibration.min == calibration.max) {
+        return value;
+    }
+
+    if (calibration.min < calibration.max) {
+        if (value < calibration.min)
+            value = calibration.min;
+        if (value > calibration.max)
+            value = calibration.max;
+    } else {
+        if (value > calibration.min)
+            value = calibration.min;
+        if (value < calibration.max)
+            value = calibration.max;
+    }
+    // sigh. use floating point because I am too lazy (right now) to work out an overflow free integer version
+    value = ((value - calibration.min) * 65536.0) / (calibration.max - calibration.min) - 32767;
+    if (value < -32767) value = -32767;
+    if (value > 32767) value = 32767;
+    return value;
+}
 
 static void process_key(struct mapping *mapper, int key, int value);
 static void process_axis(struct mapping *mapper, int axis, int value);
@@ -249,6 +318,8 @@ void poll_joystick_loop() {
     struct mapping *poll_mapper[MAX_DEVICES];
     struct input_event ev[16];
     int rb;
+    int value;
+
     for (i=0; i<MAX_DEVICES; i++) {
         if (devices[i] && (devices[i]->mapped) && (!devices[i]->removed)) {
             poll_mapper[n]=devices[i];
@@ -271,8 +342,10 @@ void poll_joystick_loop() {
                         if ((ev[j].code >= BTN_MISC) && (ev[j].value != 2))
                             process_key(poll_mapper[i], ev[j].code, ev[j].value);
                     }
-                    if (ev[j].type==EV_ABS)
-                        process_axis(poll_mapper[i], ev[j].code, ev[j].value);
+                    if (ev[j].type==EV_ABS) {
+                        value = recalibrate(poll_mapper[i]->event_device, j, ev[j].value);
+                        process_axis(poll_mapper[i], ev[j].code, value);
+                    }
                 }
             }
         }

@@ -47,5 +47,6 @@ void kill_running_joymap();
 void daemonize();
 void set_daemonize(int set);
 int should_daemonize();
+void set_event_input_calibrate(int set);
 
 #endif

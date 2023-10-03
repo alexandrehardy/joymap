@@ -33,6 +33,9 @@ void set_scale_factor(int mult, int div, int ofs) {
 void set_dynamic_calibrate(int on) {
 }
 
+void set_event_input_calibrate(int set) {
+}
+
 void register_devices() {
     int i, j, r;
     struct uinput_user_dev dev;
