@@ -516,6 +516,18 @@ static int known_key(char *s) {
     return 0;
 }
 
+static void reserved_to_value(struct token *t) {
+    int nc;
+    nc=0;
+    while (reserved[nc].token!=NULL) {
+        if (reserved[nc].value == t->type) {
+            t->type=STRING;
+            break;
+        }
+        nc++;
+    }
+}
+
 static void parse_valuepairs() {
     struct token key;
     struct token value;
@@ -530,6 +542,7 @@ static void parse_valuepairs() {
                 reportline(key.line, key.pos, message);
             }
             value=readtoken();
+            reserved_to_value(&value);
             if ((value.type==STRING)||(value.type==VALUE)) {
                 dict=add_entry(dict, key.value, value.value);
             } else {
