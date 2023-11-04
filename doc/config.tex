@@ -40,7 +40,7 @@ of key-value pairs follows the keyword to describe
 the mapping.
 
 All axes and button values begin at 0. That is the first button
-is button 0, the second button is button 2 etc.
+is button 0, the second button is button 1 etc.
 \section{Mapping directives}
 \subsection{Common keys}
 \begin{itemize}
@@ -158,7 +158,7 @@ If the target is {\tt kbd}, then a string can be provided which specifies a seri
 of keyboard events that must be executed.
 {\bf Example.}\\
 \strut\\
-{\tt button vendor=0x068e product=0x00f4 src=2 target=kbd button="b REL b a REL a n REL n g REL g leftshift 1 REL 1 REL leftshift"}
+{\tt button vendor=0x068e product=0x00f4 src=2 target=kbd button="b REL b a REL a n REL n g REL g leftshift num1 REL num1 REL leftshift"}
 \strut\\
 \strut\\
 This mapping maps from a CH Products Combatstick, button 2, to the key sequence {\sl bang!} (see the file {\tt keys.map}

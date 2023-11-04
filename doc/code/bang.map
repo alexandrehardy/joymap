@@ -1,0 +1,1 @@
+button vendor=0x044f product=0xb10a src=0 target=kbd button="b REL b a REL a n REL n g REL g leftshift num1 REL num1 REL leftshift"
