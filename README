@@ -19,3 +19,6 @@
    terminated.
 5) Joystick selection by number is broken, the vendor and product
    identifier must be used
+
+
+For a UI, please have a look at https://rensg.home.xs4all.nl/rb3d/joymixerUI.html
