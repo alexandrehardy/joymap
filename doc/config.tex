@@ -85,7 +85,8 @@ to another event. The allowed keys are
     \item {\bf speed} -- for mouse axis targets, this is a speed setting from 0 (no movement) to 32767 (very fast and default)
 \end{itemize}
 Either the {\tt id} or the {\tt vendor} and {\tt product} keys must be specified to identify the
-joystick. The {\tt kbd} target only supports button presses.
+joystick. Note that {\tt vendor} and {\tt product} should be omitted if {\tt id} is specified.
+The {\tt kbd} target only supports button presses.
 
 \strut\\
 If {\tt min} and {\tt max} are specified, then the input will be remapped into the range $[-32767, 32767]$ using the
@@ -152,7 +153,8 @@ to another event. The allowed keys are
     \item {\bf speed} -- for mouse axis targets, this is a speed setting from 1 (slow) to 1000 (very fast). 8 is the default.
 \end{itemize}
 Either the {\tt id} or the {\tt vendor} and {\tt product} keys must be specified to identify the
-joystick. The {\tt kbd} target only supports button presses.
+joystick. Note that {\tt vendor} and {\tt product} should be omitted if {\tt id} is specified.
+The {\tt kbd} target only supports button presses.
 
 If the target is {\tt kbd}, then a string can be provided which specifies a series
 of keyboard events that must be executed.
