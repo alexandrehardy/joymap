@@ -34,6 +34,11 @@ void set_input_calibration(void) {
     set_event_input_calibrate(1);
 }
 
+void kill_daemon(void) {
+    kill_running_joymap();
+    exit(0);
+}
+
 struct parameter cmdline_arg[CONFIG_MAX] = {
     /* UINPUT_DEV */
     {"--uinput_dev", 1, NULL},
@@ -43,6 +48,7 @@ struct parameter cmdline_arg[CONFIG_MAX] = {
     {"-d", 0, set_dynamic_calibration},
     {"-8", 0, set_8bit_calibration},
     {"-b", 0, set_background},
+    {"-k", 0, kill_daemon},
     {"--daemon", 0, set_background},
     {"--background", 0, set_background},
     {NULL, 0, NULL}
