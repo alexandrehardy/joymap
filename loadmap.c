@@ -65,7 +65,7 @@ int main(int argc, char *argv[]) {
             printf("joystick%d axes=%d buttons=%d.\n", i, joysticks[i].axes, joysticks[i].buttons);
         }
 
-        register_devices();
+        register_devices(program.code[0] != HALT);
         install_event_handlers();
         printf("%d button assignments.\n", nbuttons);
         for (i=0; i<nbuttons; i++)

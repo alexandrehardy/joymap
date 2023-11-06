@@ -108,7 +108,7 @@ int safe_write(int fd, void *data, int size) {
     return r;
 }
 
-void register_devices() {
+void register_devices(int add_code_device) {
     int i, j;
     struct uinput_user_dev dev;
     for (i=0; i<NUM_JOYSTICKS; i++) {
@@ -185,35 +185,37 @@ void register_devices() {
 
     safe_ioctl2(kbd_fd, UI_DEV_CREATE);
 
-    //and the code device
-    memset(&dev, 0, sizeof(dev));
-    code_fd = valid_open(get_config(UINPUT_DEV), O_WRONLY);
-    safe_ioctl3(code_fd, UI_SET_EVBIT, EV_KEY);
-    safe_ioctl3(code_fd, UI_SET_EVBIT, EV_ABS);
-    for (j=0; j<MAX_AXES; j++)
-        safe_ioctl3(code_fd, UI_SET_ABSBIT, j);
-    // We have to stop at BTN_DIGI to be matched as a joystick device
-    // That gives at most 32 buttons
-    for (j=BTN_JOYSTICK; j<BTN_DIGI; j++)
-        safe_ioctl3(code_fd, UI_SET_KEYBIT, j);
+    if (add_code_device) {
+        //and the code device
+        memset(&dev, 0, sizeof(dev));
+        code_fd = valid_open(get_config(UINPUT_DEV), O_WRONLY);
+        safe_ioctl3(code_fd, UI_SET_EVBIT, EV_KEY);
+        safe_ioctl3(code_fd, UI_SET_EVBIT, EV_ABS);
+        for (j=0; j<MAX_AXES; j++)
+            safe_ioctl3(code_fd, UI_SET_ABSBIT, j);
+        // We have to stop at BTN_DIGI to be matched as a joystick device
+        // That gives at most 32 buttons
+        for (j=BTN_JOYSTICK; j<BTN_DIGI; j++)
+            safe_ioctl3(code_fd, UI_SET_KEYBIT, j);
 
-    sprintf(dev.name, "JOYMAP Code Device");
+        sprintf(dev.name, "JOYMAP Code Device");
 
-    dev.id.bustype = BUS_VIRTUAL;
-    dev.id.vendor = 0x00ff;
-    dev.id.product = 0x0000;
-    dev.id.version = 0x0000;
-    dev.ff_effects_max = 0;
+        dev.id.bustype = BUS_VIRTUAL;
+        dev.id.vendor = 0x00ff;
+        dev.id.product = 0x0000;
+        dev.id.version = 0x0000;
+        dev.ff_effects_max = 0;
 
-    for (i = 0; i < ABS_MAX + 1; i++) {
-        dev.absmax[i] = 32767;
-        dev.absmin[i] = -32767;
-        dev.absfuzz[i] = 0;
-        dev.absflat[i] = 0;
+        for (i = 0; i < ABS_MAX + 1; i++) {
+            dev.absmax[i] = 32767;
+            dev.absmin[i] = -32767;
+            dev.absfuzz[i] = 0;
+            dev.absflat[i] = 0;
+        }
+        safe_write(code_fd, &dev, sizeof(dev));
+
+        safe_ioctl2(code_fd, UI_DEV_CREATE);
     }
-    safe_write(code_fd, &dev, sizeof(dev));
-
-    safe_ioctl2(code_fd, UI_DEV_CREATE);
 
     mapper_code_install();
 }
@@ -338,17 +340,17 @@ void repeat_mouse_move() {
     if (dx || dy) {
         adx += delta * dx;
         ady += delta * dy;
-    
+
         if (abs(adx) >= INTERVAL) {
             mdx = adx / INTERVAL;
             adx -= mdx * INTERVAL;
         }
-    
+
         if (abs(ady) >= INTERVAL) {
             mdy = ady / INTERVAL;
             ady -= mdy * INTERVAL;
         }
-    
+
         x += mdx;
         y += mdy;
         if ((mdx) || (mdy)) {

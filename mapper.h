@@ -7,7 +7,7 @@
 void poll_joystick_loop();
 void install_event_handlers();
 void update_event_handlers();
-void register_devices();
+void register_devices(int add_code_device);
 void unregister_devices();
 void press_key(int code, int value);
 void press_joy_button(int j, int code, int value);
