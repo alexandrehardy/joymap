@@ -4,6 +4,7 @@
 #include <string.h>
 #include <ctype.h>
 #include "keys.h"
+#include "mapper.h"
 #include "program.h"
 #include "parser.h"
 #include "dictionary.h"
@@ -660,10 +661,12 @@ static void parse_button() {
                     if (map.type==TYPE_AXIS) {
                         if (joysticks[num].axes<=numeric(axis))
                             joysticks[num].axes=numeric(axis)+1;
+                        set_joystick_has_axis(num, numeric(axis));
                     }
                     if (map.type==TYPE_BUTTON) {
                         if (joysticks[num].buttons<=numeric(button))
                             joysticks[num].buttons=numeric(button)+1;
+                        set_joystick_has_button(num, numeric(button));
                     }
                 }
             }
@@ -744,12 +747,15 @@ static void parse_axis() {
                     if (amap.type==TYPE_AXIS) {
                         if (joysticks[num].axes<=numeric(axis))
                             joysticks[num].axes=numeric(axis)+1;
+                        set_joystick_has_axis(num, numeric(axis));
                     }
                     if (amap.type==TYPE_BUTTON) {
                         if (joysticks[num].buttons<=numeric(plus))
                             joysticks[num].buttons=numeric(plus)+1;
                         if (joysticks[num].buttons<=numeric(minus))
                             joysticks[num].buttons=numeric(minus)+1;
+                        set_joystick_has_button(num, numeric(plus));
+                        set_joystick_has_button(num, numeric(minus));
                     }
                 }
             }

@@ -13,6 +13,24 @@
 
 #define NUM_JOYSTICKS 10
 #define INTERVAL      50
+#define ABS_UL        1 + ABS_MAX / ULONG_BITS
+#define KEY_UL        1 + KEY_MAX / ULONG_BITS
+
+#ifndef ULONG_BITS
+#define ULONG_BITS (8 * sizeof (unsigned long))
+#endif
+
+int has_bit(unsigned long data[], const size_t bit) {
+    return !!(data[bit / ULONG_BITS] & (1uL << (bit % ULONG_BITS)));
+}
+
+void set_bit(unsigned long data[], const size_t bit) {
+    data[bit / ULONG_BITS] |= (1uL << (bit % ULONG_BITS));
+}
+
+void clear_bit(unsigned long data[], const size_t bit) {
+    data[bit / ULONG_BITS] &= ~(1uL << (bit % ULONG_BITS));
+}
 
 struct jscal {
     int min;
@@ -25,19 +43,21 @@ struct joystick_device {
     int buttons;
     int fd;
     struct jscal cal;
+    unsigned long absbits[ABS_UL];
+    unsigned long keybits[KEY_UL];
 };
 
 static struct joystick_device devices[NUM_JOYSTICKS]={
-    {0,0,-1, {0,0,1000}},
-    {0,0,-1, {0,0,1000}},
-    {0,0,-1, {0,0,1000}},
-    {0,0,-1, {0,0,1000}},
-    {0,0,-1, {0,0,1000}},
-    {0,0,-1, {0,0,1000}},
-    {0,0,-1, {0,0,1000}},
-    {0,0,-1, {0,0,1000}},
-    {0,0,-1, {0,0,1000}},
-    {0,0,-1, {0,0,1000}}
+    {0,0,-1, {0,0,1000}, {0}, {0}},
+    {0,0,-1, {0,0,1000}, {0}, {0}},
+    {0,0,-1, {0,0,1000}, {0}, {0}},
+    {0,0,-1, {0,0,1000}, {0}, {0}},
+    {0,0,-1, {0,0,1000}, {0}, {0}},
+    {0,0,-1, {0,0,1000}, {0}, {0}},
+    {0,0,-1, {0,0,1000}, {0}, {0}},
+    {0,0,-1, {0,0,1000}, {0}, {0}},
+    {0,0,-1, {0,0,1000}, {0}, {0}},
+    {0,0,-1, {0,0,1000}, {0}, {0}}
 };
 
 static int mouse_fd;
@@ -65,6 +85,16 @@ void set_num_axes(int js, int axes) {
 void set_num_buttons(int js, int buttons) {
     if ((js<0)||(js>NUM_JOYSTICKS)) return;
     devices[js].buttons=buttons;
+}
+
+void set_joystick_has_button(int js, int button) {
+    if ((js<0)||(js>NUM_JOYSTICKS)) return;
+    set_bit(devices[js].keybits, button);
+}
+
+void set_joystick_has_axis(int js, int axis) {
+    if ((js<0)||(js>NUM_JOYSTICKS)) return;
+    set_bit(devices[js].absbits, axis);
 }
 
 int valid_open(char *file, int flags) {
@@ -112,13 +142,23 @@ void register_devices(int add_code_device) {
     int i, j;
     struct uinput_user_dev dev;
     for (i=0; i<NUM_JOYSTICKS; i++) {
+        if ((devices[i].axes == 0) && (devices[i].buttons == 0)) {
+            continue;
+        }
         devices[i].fd = valid_open(get_config(UINPUT_DEV), O_WRONLY);
+
         safe_ioctl3(devices[i].fd, UI_SET_EVBIT, EV_KEY);
         safe_ioctl3(devices[i].fd, UI_SET_EVBIT, EV_ABS);
-        for (j=0; j<devices[i].axes; j++)
-            safe_ioctl3(devices[i].fd, UI_SET_ABSBIT, j);
-        for (j=0; j<devices[i].buttons; j++)
-            safe_ioctl3(devices[i].fd, UI_SET_KEYBIT, BTN_JOYSTICK+j);
+        for (j=0; j<devices[i].axes; j++) {
+            if (has_bit(devices[i].absbits, j)) {
+                safe_ioctl3(devices[i].fd, UI_SET_ABSBIT, j);
+            }
+        }
+        for (j=0; j<devices[i].buttons; j++) {
+            if (has_bit(devices[i].keybits, j)) {
+                safe_ioctl3(devices[i].fd, UI_SET_KEYBIT, BTN_JOYSTICK+j);
+            }
+        }
 
         memset(&dev, 0, sizeof(dev));
         sprintf(dev.name, "JOYMAP Joystick %d", i);

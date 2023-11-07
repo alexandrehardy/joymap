@@ -16,6 +16,8 @@ void remove_all_joysticks(void);
 void set_num_joysticks(int num);
 void set_num_axes(int js, int axes);
 void set_num_buttons(int js, int buttons);
+void set_joystick_has_button(int js, int button);
+void set_joystick_has_axis(int js, int axis);
 void code_button(int code, int value);
 void code_axis(int axis, int value);
 void press_mouse_button(int code, int value);
