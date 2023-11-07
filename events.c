@@ -187,7 +187,7 @@ struct mapping *get_device(__uint16_t vendor, __uint16_t product, __uint16_t eve
         return get_device_by_id(event_id, create);
     } else {
         map = get_device_by_id(event_id, create);
-        if (map == NULL) {
+        if ((map == NULL) && (vendor || product)) {
             map = get_device_by_vendor(vendor, product, create);
         }
         return map;
@@ -272,6 +272,8 @@ void update_event_handlers() {
                 device->locked = 0;
                 device->event_device = event_devices + i;
                 device->event_id = i;
+                device->vendor = id.vendor;
+                device->product = id.product;
                 grab_device(device);
                 if (event_calibrate) {
                     for (j = 0; j < ABS_MAX + 1; j++) {
@@ -348,6 +350,8 @@ void install_event_handlers() {
                 mapping->locked = 0;
                 mapping->event_device = event_devices + i;
                 mapping->event_id = i;
+                mapping->vendor = id.vendor;
+                mapping->product = id.product;
                 grab_device(mapping);
                 if (event_calibrate) {
                     for (j = 0; j < ABS_MAX + 1; j++) {
