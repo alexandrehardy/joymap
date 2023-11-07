@@ -66,7 +66,6 @@ int main(int argc, char *argv[]) {
         }
 
         register_devices(program.code[0] != HALT);
-        install_event_handlers();
         printf("%d button assignments.\n", nbuttons);
         for (i=0; i<nbuttons; i++)
             remap_button(&buttons[i]);
@@ -84,6 +83,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    install_event_handlers();
     timeout = TIMEOUT;
     device_poll_timer = DEVICE_POLL_TIMER;
     while (1) {

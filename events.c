@@ -61,6 +61,7 @@ struct calibration {
 struct event_device {
     int fd;
     int removed;
+    int scanned;
     struct mapping *mapping;
     struct calibration calibration[ABS_MAX+1];
 };
@@ -77,7 +78,7 @@ void set_event_input_calibrate(int set) {
     event_calibrate = set;
 }
 
-struct mapping *get_device_by_id(__uint16_t event_id) {
+struct mapping *get_device_by_id(__uint16_t event_id, int create) {
     struct mapping *mapper;
     int i, j;
 
@@ -90,6 +91,9 @@ struct mapping *get_device_by_id(__uint16_t event_id) {
 
     if (mapper)
         return mapper;
+
+    if (!create)
+        return NULL;
 
     for (i=0; (mapper==NULL) && (i<MAX_DEVICES); i++) {
         if (!devices[i]) {
@@ -123,7 +127,7 @@ struct mapping *get_device_by_id(__uint16_t event_id) {
     return mapper;
 }
 
-struct mapping *get_device_by_vendor(__uint16_t vendor, __uint16_t product) {
+struct mapping *get_device_by_vendor(__uint16_t vendor, __uint16_t product, int create) {
     struct mapping *mapper;
     int i, j;
 
@@ -137,6 +141,9 @@ struct mapping *get_device_by_vendor(__uint16_t vendor, __uint16_t product) {
 
     if (mapper)
         return mapper;
+
+    if (!create)
+        return NULL;
 
     for (i=0; (mapper==NULL) && (i<MAX_DEVICES); i++) {
         if (!devices[i]) {
@@ -170,11 +177,21 @@ struct mapping *get_device_by_vendor(__uint16_t vendor, __uint16_t product) {
     return mapper;
 }
 
-struct mapping *get_device(__uint16_t vendor, __uint16_t product, __uint16_t event_id) {
-    if (vendor || product) {
-        return get_device_by_vendor(vendor, product);
+struct mapping *get_device(__uint16_t vendor, __uint16_t product, __uint16_t event_id, int create) {
+    struct mapping *map;
+
+    if (create) {
+        if (vendor || product) {
+            return get_device_by_vendor(vendor, product, create);
+        }
+        return get_device_by_id(event_id, create);
+    } else {
+        map = get_device_by_id(event_id, create);
+        if (map == NULL) {
+            map = get_device_by_vendor(vendor, product, create);
+        }
+        return map;
     }
-    return get_device_by_id(event_id);
 }
 
 void grab_device(struct mapping *device) {
@@ -217,11 +234,12 @@ void update_event_handlers() {
                 device->locked = 0;
                 device->fd = 0;
                 device->event_id = -1;
-                event_devices[i].mapping = NULL;
-                event_devices[i].removed = 1;
-                close(event_devices[i].fd);
-                event_devices[i].fd = 0;
             }
+            event_devices[i].mapping = NULL;
+            event_devices[i].removed = 1;
+            event_devices[i].scanned = 0;
+            close(event_devices[i].fd);
+            event_devices[i].fd = 0;
         } else if (device != NULL) {
             if ((id.vendor != device->vendor) || (id.product != device->product)) {
                 fprintf(stderr, "Device removed (vendor=0x%04x, product=0x%04x)\n", device->vendor, device->product);
@@ -231,6 +249,7 @@ void update_event_handlers() {
                 device->event_id = -1;
                 event_devices[i].mapping = NULL;
                 event_devices[i].removed = 1;
+                event_devices[i].scanned = 0;
                 close(event_devices[i].fd);
                 event_devices[i].fd = 0;
             }
@@ -241,9 +260,12 @@ void update_event_handlers() {
             if (r < 0) {
                 continue;
             }
+            if (event_devices[i].scanned) {
+                continue;
+            }
             fprintf(stderr, "Found device %s (vendor=0x%04x, product=0x%04x)\n", devname, id.vendor, id.product);
             event_devices[i].removed = 0;
-            device = get_device(id.vendor, id.product, i);
+            device = get_device(id.vendor, id.product, i, 0);
             if (device != NULL) {
                 device->fd = event_devices[i].fd;
                 device->removed = 0;
@@ -264,6 +286,7 @@ void update_event_handlers() {
                     }
                 }
             }
+            event_devices[i].scanned = 1;
             event_devices[i].mapping = device;
         }
     }
@@ -291,6 +314,7 @@ void install_event_handlers() {
         if (fd<0) {
             event_devices[i].fd = 0;
             event_devices[i].removed = 1;
+            event_devices[i].scanned = 0;
             event_devices[i].mapping = NULL;
         } else {
             r = ioctl(fd, EVIOCGID, &id);
@@ -302,6 +326,7 @@ void install_event_handlers() {
                 close(fd);
                 event_devices[i].fd = 0;
                 event_devices[i].removed = 1;
+                event_devices[i].scanned = 1;
                 event_devices[i].mapping = NULL;
                 continue;
             }
@@ -315,7 +340,8 @@ void install_event_handlers() {
             fprintf(stderr, "Found device %s (vendor=0x%04x, product=0x%04x)\n", devname, id.vendor, id.product);
             event_devices[i].fd = fd;
             event_devices[i].removed = 0;
-            mapping = get_device(id.vendor, id.product, i);
+            event_devices[i].scanned = 1;
+            mapping = get_device(id.vendor, id.product, i, 0);
             if (mapping != NULL) {
                 mapping->fd = fd;
                 mapping->removed = 0;
@@ -683,7 +709,7 @@ void remap_axis(struct program_axis_remap *axis) {
     if (axis->program!=PROGRAM_AXIS_REMAP) return;
     if (axis->srcaxis>ABS_MAX) return;
 
-    mapper = get_device(axis->vendor, axis->product, axis->joystick);
+    mapper = get_device(axis->vendor, axis->product, axis->joystick, 1);
 
     if (mapper==NULL) return;
     mapper->mapped=1;
@@ -701,7 +727,7 @@ void remap_button(struct program_button_remap *btn) {
     if (btn->program!=PROGRAM_BUTTON_REMAP) return;
     if (btn->srcbutton>KEY_MAX) return;
 
-    mapper = get_device(btn->vendor, btn->product, btn->joystick);
+    mapper = get_device(btn->vendor, btn->product, btn->joystick, 1);
 
     if (mapper==NULL) return;
     mapper->mapped=1;
@@ -724,7 +750,7 @@ void remap_button(struct program_button_remap *btn) {
 
 void set_joystick_number(__uint16_t vendor, __uint16_t product, __uint16_t event_id, int device) {
     struct mapping *mapper;
-    mapper = get_device(vendor, product, event_id);
+    mapper = get_device(vendor, product, event_id, 1);
 
     if (mapper==NULL) return;
     mapper->mapped=1;
