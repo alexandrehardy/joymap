@@ -18,6 +18,10 @@ from. If no argument is specified then \fBstdin\fR is used instead.
 .PP
 Additional flags:
 .TP
+-s
+Don't register unused axes and buttons. Normally loadmap registers
+all axes and buttons up to the highest programmed axis or button. (Also --skip)
+.TP
 -c
 Use provided information from input devices to calibrate input to -32767 to 32767
 .TP
@@ -29,6 +33,9 @@ Dynamically (during use) compute calibration value so that events are reported i
 .TP
 -b 
 Run in the background and terminate any existing loadmap processes. (Also --daemon or --background)
+.TP
+-k 
+Kill any running loadmap processes. (Also --kill)
 .TP
 --event_dev dev
 The event device to use, defaults to /dev/input/event

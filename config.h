@@ -1,7 +1,7 @@
 #ifndef __config_h
 #define __config_h
 
-#define CONFIG_MAX 10
+#define CONFIG_MAX 32
 #define UINPUT_DEV 0
 #define EVENT_DEV 1
 

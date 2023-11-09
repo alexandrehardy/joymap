@@ -72,6 +72,7 @@ static int adx = 0;
 static int ady = 0;
 static int adw = 0;
 static int dwheel = 0;
+static int skip_unused = 0;
 
 void set_num_joysticks(int num) {
     njoysticks=num;
@@ -95,6 +96,10 @@ void set_joystick_has_button(int js, int button) {
 void set_joystick_has_axis(int js, int axis) {
     if ((js<0)||(js>NUM_JOYSTICKS)) return;
     set_bit(devices[js].absbits, axis);
+}
+
+void set_skip_unused() {
+    skip_unused = 1;
 }
 
 int valid_open(char *file, int flags) {
@@ -150,12 +155,12 @@ void register_devices(int add_code_device) {
         safe_ioctl3(devices[i].fd, UI_SET_EVBIT, EV_KEY);
         safe_ioctl3(devices[i].fd, UI_SET_EVBIT, EV_ABS);
         for (j=0; j<devices[i].axes; j++) {
-            if (has_bit(devices[i].absbits, j)) {
+            if (has_bit(devices[i].absbits, j) || (!skip_unused)) {
                 safe_ioctl3(devices[i].fd, UI_SET_ABSBIT, j);
             }
         }
         for (j=0; j<devices[i].buttons; j++) {
-            if (has_bit(devices[i].keybits, j)) {
+            if (has_bit(devices[i].keybits, j) || (!skip_unused)) {
                 safe_ioctl3(devices[i].fd, UI_SET_KEYBIT, BTN_JOYSTICK+j);
             }
         }

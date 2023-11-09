@@ -56,6 +56,9 @@ struct mapping {
 struct calibration {
     int min;
     int max;
+    int fuzz;
+    int flat;
+    int resolution;
 };
 
 struct event_device {
@@ -281,9 +284,15 @@ void update_event_handlers() {
                         if (r == 0) {
                             event_devices[i].calibration[j].min = info.minimum;
                             event_devices[i].calibration[j].max = info.maximum;
+                            event_devices[i].calibration[j].fuzz = info.fuzz;
+                            event_devices[i].calibration[j].flat = info.flat;
+                            event_devices[i].calibration[j].resolution = info.resolution;
                         } else {
                             event_devices[i].calibration[j].min = 0;
                             event_devices[i].calibration[j].max = 0;
+                            event_devices[i].calibration[j].fuzz = 0;
+                            event_devices[i].calibration[j].flat = 0;
+                            event_devices[i].calibration[j].resolution = 0;
                         }
                     }
                 }
@@ -359,9 +368,15 @@ void install_event_handlers() {
                         if (r == 0) {
                             event_devices[i].calibration[j].min = info.minimum;
                             event_devices[i].calibration[j].max = info.maximum;
+                            event_devices[i].calibration[j].fuzz = info.fuzz;
+                            event_devices[i].calibration[j].flat = info.flat;
+                            event_devices[i].calibration[j].resolution = info.resolution;
                         } else {
                             event_devices[i].calibration[j].min = 0;
                             event_devices[i].calibration[j].max = 0;
+                            event_devices[i].calibration[j].fuzz = 0;
+                            event_devices[i].calibration[j].flat = 0;
+                            event_devices[i].calibration[j].resolution = 0;
                         }
                     }
                 }

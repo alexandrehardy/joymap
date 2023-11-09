@@ -16,6 +16,7 @@ struct parameter {
     char *name;
     int has_value;
     void (*handler)(void);
+    char *help;
 };
 
 void set_8bit_calibration(void) {
@@ -39,20 +40,67 @@ void kill_daemon(void) {
     exit(0);
 }
 
+void skip_unused_axes(void) {
+    set_skip_unused();
+}
+
+void show_help(void);
 struct parameter cmdline_arg[CONFIG_MAX] = {
     /* UINPUT_DEV */
-    {"--uinput_dev", 1, NULL},
+    {"--uinput_dev", 1, NULL, "The location of the user input device (/dev/uinput)"},
     /* EVENT_DEV */
-    {"--event_dev", 1, NULL},
-    {"-c", 0, set_input_calibration},
-    {"-d", 0, set_dynamic_calibration},
-    {"-8", 0, set_8bit_calibration},
-    {"-b", 0, set_background},
-    {"-k", 0, kill_daemon},
-    {"--daemon", 0, set_background},
-    {"--background", 0, set_background},
-    {NULL, 0, NULL}
+    {"--event_dev", 1, NULL, "The location of the event devices (/dev/input/event)"},
+    {"-s", 0, skip_unused_axes, "Don't register unused axes and buttons"},
+    {"--skip", 0, skip_unused_axes, "Don't register unused axes and buttons"},
+    {"-c", 0, set_input_calibration, "Use the information from the input event devices to calibrate axes to the range -32767 to 32767"},
+    {"-d", 0, set_dynamic_calibration, "Runtime recalibrate the output of virtual joysticks using the output values"},
+    {"--dynamic", 0, set_dynamic_calibration, "Runtime recalibrate the output of virtual joysticks using the output values"},
+    {"-8", 0, set_8bit_calibration, "Calibrate axes output to the range -127 to 127"},
+    {"-k", 0, kill_daemon, "Terminate any running loadmap processes and quit"},
+    {"--kill", 0, kill_daemon, "Terminate any running loadmap processes and quit"},
+    {"-b", 0, set_background, "After loading the config, run loadmap in the background"},
+    {"--background", 0, set_background, "After loading the config, run loadmap in the background"},
+    {"--daemon", 0, set_background, "After loading the config, run loadmap in the background"},
+    {"-h", 0, show_help, "Show this help"},
+    {"--help", 0, show_help, "Show this help"},
+    {NULL, 0, NULL, NULL}
 };
+
+static char *pad(int len, int maxlen) {
+    static char padding[256];
+    int i;
+    for (i=0; i<maxlen-len; i++) {
+        padding[i] = ' ';
+    }
+    padding[maxlen-len] = '\0';
+    return padding;
+}
+
+void show_help(void) {
+    int i;
+    int len;
+    int maxlen = 0;
+
+    maxlen = strlen("filename.map");
+    i = 0;
+    while (cmdline_arg[i].name != NULL) {
+        len = strlen(cmdline_arg[i].name);
+        if (maxlen < len) maxlen = len;
+        i++;
+    }
+
+    printf("Usage: loadmap [options] filename.map\n");
+    len = strlen("filename.map");
+    printf("       filename.map    %s The name of the map file to load\n", pad(len, maxlen));
+
+    i = 0;
+    while (cmdline_arg[i].name != NULL) {
+        len = strlen(cmdline_arg[i].name);
+        printf("       %s    %s %s\n", cmdline_arg[i].name, pad(len, maxlen), cmdline_arg[i].help);
+        i++;
+    }
+    exit(0);
+}
 
 char *get_config(int key) {
     if ((key >= CONFIG_MAX) || (key < 0)) {
