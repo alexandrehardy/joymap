@@ -2,7 +2,6 @@
 #define __mapper_h
 
 #include "program.h"
-#define BUS_JOYMAP        0xEF
 
 void poll_joystick_loop();
 void install_event_handlers();

@@ -22,3 +22,18 @@
 
 
 For a UI, please have a look at https://rensg.home.xs4all.nl/rb3d/joymixerUI.html
+
+
+I've been looking for alternatives to reserving js0 for joymap. This
+code base now includes a library joymap_blocker.so which
+is installed to /usr/local/lib64/joymap_blocker.so which can
+filter out non-joymap joysticks for a program. It does this
+using LD_PRELOAD.
+
+For example, you can limit dosbox to joymap joysticks with:
+    LD_PRELOAD=/usr/local/lib64/joymap_blocker.so dosbox
+
+The blocker code uses minimal logic to try determine if the device
+opened is a joystick device, and if so it will try to
+enforce that only joymap devices are opened. The checks are
+not absolutely foolproof, but I expect it to work well in general.
