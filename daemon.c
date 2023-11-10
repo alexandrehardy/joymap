@@ -55,20 +55,24 @@ void kill_running_joymap() {
     sleep(1);
 }
 
-void daemonize() {
+void write_pid_file() {
     char *home = getenv("HOME");
     char pid_file[1024];
     FILE *f;
 
-    if (fork() == 0) {
-        if (home != NULL) {
-            sprintf(pid_file, "%s/.joymap.pid", home);
-            f = fopen(pid_file, "w");
-            if (f != NULL) {
-                fprintf(f, "%d", getpid());
-                fclose(f);
-            }
+    if (home != NULL) {
+        sprintf(pid_file, "%s/.joymap.pid", home);
+        f = fopen(pid_file, "w");
+        if (f != NULL) {
+            fprintf(f, "%d", getpid());
+            fclose(f);
         }
+    }
+}
+
+void daemonize() {
+    if (fork() == 0) {
+        write_pid_file();
     } else {
         sleep(1);
         exit(0);

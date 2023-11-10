@@ -56,6 +56,8 @@ int main(int argc, char *argv[]) {
         if (should_daemonize()) {
             kill_running_joymap();
             daemonize();
+        } else {
+            write_pid_file();
         }
         printf("%d joysticks.\n", njoysticks);
         set_num_joysticks(njoysticks);
