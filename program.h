@@ -120,6 +120,7 @@ struct program_axis_remap {
     __int32_t max;
     __int32_t deadzone;
     __int32_t speed;
+    __int32_t instance;
 };
 
 struct program_axis_properties {
@@ -147,6 +148,7 @@ struct program_button_remap {
     __uint8_t flags;
     __uint16_t sequence[MAX_SEQUENCE];   //if top bit set, release
     __int32_t speed;
+    __int32_t instance;
 };
 
 struct program_code {

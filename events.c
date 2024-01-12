@@ -23,6 +23,7 @@
 #define MAX_SIGNALS     16
 #define MAX_EVENTS      512
 #define MAX_DEVICES     512
+#define MAX_IDENTICAL_DEVICES 5
 
 #define MSECS(t)        (1000 * ((t) / HZ) + 1000 * ((t) % HZ) / HZ)
 
@@ -48,6 +49,8 @@ struct mapping {
     int mapped;
     int removed;
     int locked;
+    int instance;
+    int used;
     //two maps, one for shifted, and one for not shifted
     struct shift_map map[2];
     struct event_device *event_device;
@@ -109,6 +112,8 @@ struct mapping *get_device_by_id(__uint16_t event_id, int create) {
             mapper->removed = 1;
             mapper->locked = 0;
             mapper->event_id = event_id;
+            mapper->instance = 0;
+            mapper->used = 0;
 
             for (j=0; j<KEY_MAX+1; j++) {
                 mapper->map[0].button_press[j]=NULL;
@@ -130,7 +135,7 @@ struct mapping *get_device_by_id(__uint16_t event_id, int create) {
     return mapper;
 }
 
-struct mapping *get_device_by_vendor(__uint16_t vendor, __uint16_t product, int create) {
+struct mapping *get_device_by_vendor(__uint16_t vendor, __uint16_t product, int instance, int create) {
     struct mapping *mapper;
     int i, j;
 
@@ -138,7 +143,8 @@ struct mapping *get_device_by_vendor(__uint16_t vendor, __uint16_t product, int 
     for (i=0; i<MAX_DEVICES; i++) {
         if (devices[i])
             if ((devices[i]->vendor==vendor)&&
-               (devices[i]->product==product))
+               (devices[i]->product==product)&&
+               (devices[i]->instance==instance))
                 mapper=devices[i];
     }
 
@@ -159,6 +165,8 @@ struct mapping *get_device_by_vendor(__uint16_t vendor, __uint16_t product, int 
             mapper->removed = 1;
             mapper->locked = 0;
             mapper->event_id = -1;
+            mapper->instance = instance;
+            mapper->used = 0;
 
             for (j=0; j<KEY_MAX+1; j++) {
                 mapper->map[0].button_press[j]=NULL;
@@ -180,18 +188,18 @@ struct mapping *get_device_by_vendor(__uint16_t vendor, __uint16_t product, int 
     return mapper;
 }
 
-struct mapping *get_device(__uint16_t vendor, __uint16_t product, __uint16_t event_id, int create) {
+struct mapping *get_device(__uint16_t vendor, __uint16_t product, __uint16_t event_id, int instance, int create) {
     struct mapping *map;
 
     if (create) {
         if (vendor || product) {
-            return get_device_by_vendor(vendor, product, create);
+            return get_device_by_vendor(vendor, product, instance, create);
         }
         return get_device_by_id(event_id, create);
     } else {
         map = get_device_by_id(event_id, create);
         if ((map == NULL) && (vendor || product)) {
-            map = get_device_by_vendor(vendor, product, create);
+            map = get_device_by_vendor(vendor, product, instance, create);
         }
         return map;
     }
@@ -224,6 +232,7 @@ void update_event_handlers() {
     struct input_id id;
     struct mapping *device;
     struct input_absinfo info;
+    int number;
 
     for (i=0; i<MAX_EVENTS; i++) {
         if (!event_devices[i].fd)
@@ -237,6 +246,7 @@ void update_event_handlers() {
                 device->locked = 0;
                 device->fd = 0;
                 device->event_id = -1;
+                device->used = 0;
             }
             event_devices[i].mapping = NULL;
             event_devices[i].removed = 1;
@@ -250,6 +260,7 @@ void update_event_handlers() {
                 device->locked = 0;
                 device->fd = 0;
                 device->event_id = -1;
+                device->used = 0;
                 event_devices[i].mapping = NULL;
                 event_devices[i].removed = 1;
                 event_devices[i].scanned = 0;
@@ -268,37 +279,42 @@ void update_event_handlers() {
             }
             fprintf(stderr, "Found device %s (vendor=0x%04x, product=0x%04x)\n", devname, id.vendor, id.product);
             event_devices[i].removed = 0;
-            device = get_device(id.vendor, id.product, i, 0);
-            if (device != NULL) {
-                device->fd = event_devices[i].fd;
-                device->removed = 0;
-                device->locked = 0;
-                device->event_device = event_devices + i;
-                device->event_id = i;
-                device->vendor = id.vendor;
-                device->product = id.product;
-                grab_device(device);
-                if (event_calibrate) {
-                    for (j = 0; j < ABS_MAX + 1; j++) {
-                        r = ioctl(event_devices[i].fd, EVIOCGABS(j), &info);
-                        if (r == 0) {
-                            event_devices[i].calibration[j].min = info.minimum;
-                            event_devices[i].calibration[j].max = info.maximum;
-                            event_devices[i].calibration[j].fuzz = info.fuzz;
-                            event_devices[i].calibration[j].flat = info.flat;
-                            event_devices[i].calibration[j].resolution = info.resolution;
-                        } else {
-                            event_devices[i].calibration[j].min = 0;
-                            event_devices[i].calibration[j].max = 0;
-                            event_devices[i].calibration[j].fuzz = 0;
-                            event_devices[i].calibration[j].flat = 0;
-                            event_devices[i].calibration[j].resolution = 0;
+            event_devices[i].mapping = NULL;
+            for (number=0; number < MAX_IDENTICAL_DEVICES; number++) {
+                device = get_device(id.vendor, id.product, i, number, 0);
+                if ((device != NULL) && (!(device->used))) {
+                    device->fd = event_devices[i].fd;
+                    device->removed = 0;
+                    device->locked = 0;
+                    device->event_device = event_devices + i;
+                    device->event_id = i;
+                    device->vendor = id.vendor;
+                    device->product = id.product;
+                    device->used = 1;
+                    grab_device(device);
+                    if (event_calibrate) {
+                        for (j = 0; j < ABS_MAX + 1; j++) {
+                            r = ioctl(event_devices[i].fd, EVIOCGABS(j), &info);
+                            if (r == 0) {
+                                event_devices[i].calibration[j].min = info.minimum;
+                                event_devices[i].calibration[j].max = info.maximum;
+                                event_devices[i].calibration[j].fuzz = info.fuzz;
+                                event_devices[i].calibration[j].flat = info.flat;
+                                event_devices[i].calibration[j].resolution = info.resolution;
+                            } else {
+                                event_devices[i].calibration[j].min = 0;
+                                event_devices[i].calibration[j].max = 0;
+                                event_devices[i].calibration[j].fuzz = 0;
+                                event_devices[i].calibration[j].flat = 0;
+                                event_devices[i].calibration[j].resolution = 0;
+                            }
                         }
                     }
+                    event_devices[i].mapping = device;
+                    break;
                 }
             }
             event_devices[i].scanned = 1;
-            event_devices[i].mapping = device;
         }
     }
 }
@@ -315,6 +331,7 @@ void install_event_handlers() {
     struct input_id id;
     struct mapping *mapping;
     struct input_absinfo info;
+    int number;
 
     for (i=0; i<MAX_EVENTS; i++) {
         if (event_devices[i].fd != 0) {
@@ -352,41 +369,64 @@ void install_event_handlers() {
             event_devices[i].fd = fd;
             event_devices[i].removed = 0;
             event_devices[i].scanned = 1;
-            mapping = get_device(id.vendor, id.product, i, 0);
-            if (mapping != NULL) {
-                mapping->fd = fd;
-                mapping->removed = 0;
-                mapping->locked = 0;
-                mapping->event_device = event_devices + i;
-                mapping->event_id = i;
-                mapping->vendor = id.vendor;
-                mapping->product = id.product;
-                grab_device(mapping);
-                if (event_calibrate) {
-                    for (j = 0; j < ABS_MAX + 1; j++) {
-                        r = ioctl(event_devices[i].fd, EVIOCGABS(j), &info);
-                        if (r == 0) {
-                            event_devices[i].calibration[j].min = info.minimum;
-                            event_devices[i].calibration[j].max = info.maximum;
-                            event_devices[i].calibration[j].fuzz = info.fuzz;
-                            event_devices[i].calibration[j].flat = info.flat;
-                            event_devices[i].calibration[j].resolution = info.resolution;
-                        } else {
-                            event_devices[i].calibration[j].min = 0;
-                            event_devices[i].calibration[j].max = 0;
-                            event_devices[i].calibration[j].fuzz = 0;
-                            event_devices[i].calibration[j].flat = 0;
-                            event_devices[i].calibration[j].resolution = 0;
+            event_devices[i].mapping = NULL;
+            for (number=0; number < MAX_IDENTICAL_DEVICES; number++) {
+                mapping = get_device(id.vendor, id.product, i, number, 0);
+                if ((mapping != NULL) && (!(mapping->used))) {
+                    mapping->fd = fd;
+                    mapping->removed = 0;
+                    mapping->locked = 0;
+                    mapping->event_device = event_devices + i;
+                    mapping->event_id = i;
+                    mapping->vendor = id.vendor;
+                    mapping->product = id.product;
+                    mapping->used = 1;
+                    grab_device(mapping);
+                    if (event_calibrate) {
+                        for (j = 0; j < ABS_MAX + 1; j++) {
+                            r = ioctl(event_devices[i].fd, EVIOCGABS(j), &info);
+                            if (r == 0) {
+                                event_devices[i].calibration[j].min = info.minimum;
+                                event_devices[i].calibration[j].max = info.maximum;
+                                event_devices[i].calibration[j].fuzz = info.fuzz;
+                                event_devices[i].calibration[j].flat = info.flat;
+                                event_devices[i].calibration[j].resolution = info.resolution;
+                            } else {
+                                event_devices[i].calibration[j].min = 0;
+                                event_devices[i].calibration[j].max = 0;
+                                event_devices[i].calibration[j].fuzz = 0;
+                                event_devices[i].calibration[j].flat = 0;
+                                event_devices[i].calibration[j].resolution = 0;
+                            }
                         }
                     }
+                    event_devices[i].mapping = mapping;
+                    break;
                 }
             }
-            event_devices[i].mapping = mapping;
         }
     }
 }
 
+/*static int input_defuzz_abs_event(int value, int old_val, int fuzz) {
+	if (fuzz) {
+		if (value > old_val - fuzz / 2 && value < old_val + fuzz / 2)
+			return old_val;
+
+		if (value > old_val - fuzz && value < old_val + fuzz)
+			return (old_val * 3 + value) / 4;
+
+		if (value > old_val - fuzz * 2 && value < old_val + fuzz * 2)
+			return (old_val + value) / 2;
+	}
+
+	return value;
+}*/
+
 static inline int recalibrate(struct event_device *device, int axis, int value) {
+    int middle;
+    int dead_min, dead_max;
+
     if (device == NULL) {
         return value;
     }
@@ -394,6 +434,14 @@ static inline int recalibrate(struct event_device *device, int axis, int value) 
     struct calibration calibration = device->calibration[axis];
     if (calibration.min == calibration.max) {
         return value;
+    }
+
+    middle = (calibration.min + calibration.max) / 2;
+    dead_min = middle - calibration.flat;
+    dead_max = middle + calibration.flat;
+
+    if ((dead_min <= value) && (value <= dead_max)) {
+        return 0;
     }
 
     if (calibration.min < calibration.max) {
@@ -408,7 +456,11 @@ static inline int recalibrate(struct event_device *device, int axis, int value) 
             value = calibration.max;
     }
     // sigh. use floating point because I am too lazy (right now) to work out an overflow free integer version
-    value = ((value - calibration.min) * 65536.0) / (calibration.max - calibration.min) - 32768;
+    if (value < dead_min) {
+        value = -((value - dead_min) * 32767.0) / (calibration.min - dead_min);
+    } else {
+        value = ((value - dead_max) * 32767.0) / (calibration.max - dead_max);
+    }
     if (value < -32767) value = -32767;
     if (value > 32767) value = 32767;
     return value;
@@ -728,7 +780,7 @@ void remap_axis(struct program_axis_remap *axis) {
     if (axis->program!=PROGRAM_AXIS_REMAP) return;
     if (axis->srcaxis>ABS_MAX) return;
 
-    mapper = get_device(axis->vendor, axis->product, axis->joystick, 1);
+    mapper = get_device(axis->vendor, axis->product, axis->joystick, axis->instance, 1);
 
     if (mapper==NULL) return;
     mapper->mapped=1;
@@ -746,7 +798,7 @@ void remap_button(struct program_button_remap *btn) {
     if (btn->program!=PROGRAM_BUTTON_REMAP) return;
     if (btn->srcbutton>KEY_MAX) return;
 
-    mapper = get_device(btn->vendor, btn->product, btn->joystick, 1);
+    mapper = get_device(btn->vendor, btn->product, btn->joystick, btn->instance, 1);
 
     if (mapper==NULL) return;
     mapper->mapped=1;
@@ -767,9 +819,9 @@ void remap_button(struct program_button_remap *btn) {
     }
 }
 
-void set_joystick_number(__uint16_t vendor, __uint16_t product, __uint16_t event_id, int device) {
+void set_joystick_number(__uint16_t vendor, __uint16_t product, __uint16_t event_id, int instance, int device) {
     struct mapping *mapper;
-    mapper = get_device(vendor, product, event_id, 1);
+    mapper = get_device(vendor, product, event_id, instance, 1);
 
     if (mapper==NULL) return;
     mapper->mapped=1;

@@ -42,6 +42,7 @@ static char *known_keys[]={
     "max",
     "deadzone",
     "speed",
+    "number",
     NULL
 };
 
@@ -68,7 +69,7 @@ struct joystick joysticks[8];
 
 static int base=0;
 
-static char *id, *vendor, *product, *src, *target, *button, *device, *flags, *axis, *plus, *minus, *min, *max, *deadzone, *speed;
+static char *id, *vendor, *product, *src, *target, *button, *device, *flags, *axis, *plus, *minus, *min, *max, *deadzone, *speed, *instance;
 static char compile[256]="";
 
 static int ishex(char *s) {
@@ -602,6 +603,7 @@ static void parse_script() {
     vendor=lookup_dictionary(dict, "vendor");
     product=lookup_dictionary(dict, "product");
     device=lookup_dictionary(dict, "device");
+    instance=lookup_dictionary(dict, "number");
     if ((id==NULL)&&((vendor==NULL)||(product==NULL))) {
         reportline(t.line, t.pos, "Must have id, or vendor and product");
     } else {
@@ -613,6 +615,7 @@ static void parse_script() {
             script.vendor=numeric(vendor);
             script.product=numeric(product);
             script.device=numeric(device);
+            script.instance=numeric(instance);
             scriptassign[nscript]=script;
             nscript++;
         }
@@ -636,6 +639,7 @@ static void parse_button() {
     device=lookup_dictionary(dict, "device");
     flags=lookup_dictionary(dict, "flags");
     speed=lookup_dictionary(dict, "speed");
+    instance=lookup_dictionary(dict, "number");
     if ((id==NULL)&&((vendor==NULL)||(product==NULL))) {
         reportline(t.line, t.pos, "Must have id, or vendor and product");
     } else {
@@ -650,6 +654,7 @@ static void parse_button() {
             base=get_device(target);
             map.device=base+(numeric(device)&0xF);
             map.type=get_type(target,dict);
+            map.instance=numeric(instance);
             if (base==DEVICE_JOYSTICK) {
                 num=numeric(device);
                 if (num>8) {
@@ -720,6 +725,7 @@ static void parse_axis() {
     max=lookup_dictionary(dict, "max");
     deadzone=lookup_dictionary(dict, "deadzone");
     speed=lookup_dictionary(dict, "speed");
+    instance=lookup_dictionary(dict, "number");
     if ((id==NULL)&&((vendor==NULL)||(product==NULL))) {
         reportline(t.line, t.pos, "Must have id, or vendor and product");
     } else {
@@ -736,6 +742,7 @@ static void parse_axis() {
             amap.device=base+(numeric(device)&0xF);
             amap.type=get_type(target,dict);
             amap.saved_value = 0;
+            amap.instance=numeric(instance);
             if  (base==DEVICE_JOYSTICK) {
                 num=numeric(device);
                 if (num>8) {

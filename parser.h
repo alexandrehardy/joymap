@@ -63,6 +63,7 @@ struct scriptmap {
     int vendor;
     int product;
     int device;
+    int instance;
 };
 
 extern FILE *pfile;

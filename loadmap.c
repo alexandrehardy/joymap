@@ -76,7 +76,7 @@ int main(int argc, char *argv[]) {
             remap_axis(&axes[i]);
         for (i=0; i<nscript; i++) {
             set_joystick_number(scriptassign[i].vendor, scriptassign[i].product,
-                scriptassign[i].id, scriptassign[i].device);
+                scriptassign[i].id, scriptassign[i].instance, scriptassign[i].device);
 
         }
         code_set_program(&program);
