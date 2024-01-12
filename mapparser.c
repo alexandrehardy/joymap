@@ -569,6 +569,7 @@ static void parse_shift() {
     id=lookup_dictionary(dict, "id");
     vendor=lookup_dictionary(dict, "vendor");
     product=lookup_dictionary(dict, "product");
+    instance=lookup_dictionary(dict, "number");
     src=lookup_dictionary(dict, "src");
     if ((id==NULL)&&((vendor==NULL)||(product==NULL))) {
         reportline(t.line, t.pos, "Must have id, or vendor and product");
@@ -581,6 +582,7 @@ static void parse_shift() {
                 map.joystick=255;
             map.vendor=numeric(vendor);
             map.product=numeric(product);
+            map.instance = instance;
             map.srcbutton=numeric(src)+BTN_JOYSTICK;
             map.type=TYPE_SHIFT;
             map.flags=FLAG_NONE;
