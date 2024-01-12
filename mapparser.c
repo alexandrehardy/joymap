@@ -582,7 +582,7 @@ static void parse_shift() {
                 map.joystick=255;
             map.vendor=numeric(vendor);
             map.product=numeric(product);
-            map.instance = instance;
+            map.instance=numeric(instance);
             map.srcbutton=numeric(src)+BTN_JOYSTICK;
             map.type=TYPE_SHIFT;
             map.flags=FLAG_NONE;
