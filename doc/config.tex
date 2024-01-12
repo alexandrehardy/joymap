@@ -51,6 +51,8 @@ is button 0, the second button is button 1 etc.
 			is specified (see {\tt /proc/bus/input/devices}).
 	\item {\bf product} -- Product identification of the device for which the mapping
 			is specified (see {\tt /proc/bus/input/devices}).
+    \item {\bf number} -- If multiple devices with the same vendor and product
+            are detected, then this determines which of the detected devices the mapping applied to.
 \end{itemize}
 Values are decimal/hexadecimal numbers, predefined keywords or strings.
 Strings are indicated by placing the value in double quotation marks, eg. ''string''.
@@ -61,6 +63,7 @@ to another event. The allowed keys are
 	\item {\bf id}
 	\item {\bf vendor}
 	\item {\bf product}
+	\item {\bf number}
 	\item {\bf src} -- This key specifies which axis of the joystick is to be mapped.
 	\item {\bf target} -- This key specifies which device event will be triggered
 				by an axis event on the specified axis. Valid
@@ -116,6 +119,7 @@ to another event. The allowed keys are
 	\item {\bf id}
 	\item {\bf vendor}
 	\item {\bf product}
+	\item {\bf number}
 	\item {\bf src} -- This key specifies which button of the joystick is to be mapped.
 	\item {\bf target} -- This key specifies which device event will be triggered
 				by an axis event on the specified axis. Valid
@@ -173,6 +177,7 @@ this button is pressed then the joystick is in {\sl shifted} mode. Allowed keys 
 	\item {\bf id}
 	\item {\bf vendor}
 	\item {\bf product}
+	\item {\bf number}
 	\item {\bf src} -- This key specifies which button of the joystick is to be the shift button.
 \end{itemize}
 
@@ -208,6 +213,7 @@ keys are
 	\item {\bf id}
 	\item {\bf vendor}
 	\item {\bf product}
+	\item {\bf number}
 	\item {\bf device} -- Specify the joystick number in the program file.
 \end{itemize}
 {\bf Example.}\\
