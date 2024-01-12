@@ -254,7 +254,7 @@ void register_devices(int add_code_device) {
         for (i = 0; i < ABS_MAX + 1; i++) {
             dev.absmax[i] = 32767;
             dev.absmin[i] = -32767;
-            dev.absfuzz[i] = 0;
+            dev.absfuzz[i] = 256;
             dev.absflat[i] = 0;
         }
         safe_write(code_fd, &dev, sizeof(dev));
