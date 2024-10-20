@@ -370,9 +370,9 @@ void move_mouse(int rdx, int rdy) {
 }
 
 void repeat_mouse_move() {
-    static __uint64_t last = 0;
+    static uint64_t last = 0;
     int mdx = 0, mdy = 0, mdw = 0;
-    __uint64_t current, delta;
+    uint64_t current, delta;
 
     if (last == 0) {
         last = clock_millis();

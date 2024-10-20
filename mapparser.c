@@ -186,7 +186,7 @@ static int parse_flags(char *s) {
     return flags;
 }
 
-static void parse_sequence(__uint16_t *sequence, char *s, int base, int type) {
+static void parse_sequence(uint16_t *sequence, char *s, int base, int type) {
     char *p;
     int releaseflag=0;
     int value;

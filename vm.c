@@ -38,24 +38,24 @@ static int installed=0;
 
 static int timestamp=0;
 static int tick=0;
-static __uint64_t started=0;
+static uint64_t started=0;
 static int executing=0;
 
 //controller variables
-static __int16_t code_analog[64];
+static int16_t code_analog[64];
 //controller variables
-static __uint8_t code_bit[128];
+static uint8_t code_bit[128];
 //controller variables
-static __int16_t js_analog[16][64];
+static int16_t js_analog[16][64];
 //controller variables
-static __uint8_t js_bit[16][128];
-static __int16_t currentmode=0;
-static __int16_t firstscan=1;
-static __int16_t clocktick=1;
-static __int16_t xrel=0;
-static __int16_t yrel=0;
-static __int16_t zrel=0;
-static __uint8_t code[MAX_CODE_SIZE];
+static uint8_t js_bit[16][128];
+static int16_t currentmode=0;
+static int16_t firstscan=1;
+static int16_t clocktick=1;
+static int16_t xrel=0;
+static int16_t yrel=0;
+static int16_t zrel=0;
+static uint8_t code[MAX_CODE_SIZE];
 //registers inaccessible to user
 //allocated by compiler
 static int status=0;        //0 = no valid program 1=valid program

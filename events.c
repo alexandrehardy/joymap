@@ -10,13 +10,13 @@
 
 
 #include <fcntl.h>
-#include <sys/types.h>
 #include <linux/input.h>
 #include <unistd.h>
 #include <poll.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include "config.h"
 #include "mapper.h"
 
@@ -42,8 +42,8 @@ struct event_device;
 
 struct mapping {
     int fd; /* /dev/input/event* file descriptor */
-    __uint16_t vendor;
-    __uint16_t product;
+    uint16_t vendor;
+    uint16_t product;
     int event_id;
     int jsnum;
     int mapped;
@@ -74,9 +74,9 @@ struct event_device {
 
 static int shifted=0;
 static int event_calibrate=0;
-static __uint16_t shift_vendor;
-static __uint16_t shift_product;
-static __uint16_t shift_button;
+static uint16_t shift_vendor;
+static uint16_t shift_product;
+static uint16_t shift_button;
 struct mapping *devices[MAX_DEVICES];
 struct event_device event_devices[MAX_EVENTS] = {0};
 
@@ -84,7 +84,7 @@ void set_event_input_calibrate(int set) {
     event_calibrate = set;
 }
 
-struct mapping *get_device_by_id(__uint16_t event_id, int create) {
+struct mapping *get_device_by_id(uint16_t event_id, int create) {
     struct mapping *mapper;
     int i, j;
 
@@ -135,7 +135,7 @@ struct mapping *get_device_by_id(__uint16_t event_id, int create) {
     return mapper;
 }
 
-struct mapping *get_device_by_vendor(__uint16_t vendor, __uint16_t product, int instance, int create) {
+struct mapping *get_device_by_vendor(uint16_t vendor, uint16_t product, int instance, int create) {
     struct mapping *mapper;
     int i, j;
 
@@ -188,7 +188,7 @@ struct mapping *get_device_by_vendor(__uint16_t vendor, __uint16_t product, int 
     return mapper;
 }
 
-struct mapping *get_device(__uint16_t vendor, __uint16_t product, __uint16_t event_id, int instance, int create) {
+struct mapping *get_device(uint16_t vendor, uint16_t product, uint16_t event_id, int instance, int create) {
     struct mapping *map;
 
     if (create) {
@@ -617,7 +617,7 @@ static void process_axis(struct mapping *mapper, int axis, int value) {
     int button=0;
     int i, j;
     struct program_axis_remap **axes_remap;
-    __uint16_t *sequence, *off;
+    uint16_t *sequence, *off;
     int release = 0;
 
     if ((mapper->vendor!=0x00ff)||(mapper->product!=0x0000))
@@ -819,7 +819,7 @@ void remap_button(struct program_button_remap *btn) {
     }
 }
 
-void set_joystick_number(__uint16_t vendor, __uint16_t product, __uint16_t event_id, int instance, int device) {
+void set_joystick_number(uint16_t vendor, uint16_t product, uint16_t event_id, int instance, int device) {
     struct mapping *mapper;
     mapper = get_device(vendor, product, event_id, instance, 1);
 

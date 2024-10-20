@@ -1,7 +1,7 @@
 #ifndef __program_h
 #define __program_h
 
-#include <sys/types.h>
+#include <stdint.h>
 
 #define DEVICE_JOYSTICK        128
 #define DEVICE_KBD        64
@@ -104,55 +104,55 @@
 //    system. Otherwise the map is ignored.
 // if vendor=255 and product=0, then this refers to the virtual CODE joystick
 struct program_axis_remap {
-    __uint8_t program;   //PROGRAM_AXIS_REMAP
-    __uint8_t joystick;
-    __uint16_t vendor;
-    __uint16_t product;
-    __uint8_t srcaxis;
-    __uint8_t device;    //low bits of device identify joystick
-    __uint8_t type;
-    __uint8_t flags;
-    __uint16_t axis;
-    __uint16_t plus[MAX_SEQUENCE];   //if top bit set, release
-    __uint16_t minus[MAX_SEQUENCE];   //if top bit set, release
-    __int32_t saved_value;  // for implementing binary decisions
-    __int32_t min;
-    __int32_t max;
-    __int32_t deadzone;
-    __int32_t speed;
-    __int32_t instance;
+    uint8_t program;   //PROGRAM_AXIS_REMAP
+    uint8_t joystick;
+    uint16_t vendor;
+    uint16_t product;
+    uint8_t srcaxis;
+    uint8_t device;    //low bits of device identify joystick
+    uint8_t type;
+    uint8_t flags;
+    uint16_t axis;
+    uint16_t plus[MAX_SEQUENCE];   //if top bit set, release
+    uint16_t minus[MAX_SEQUENCE];   //if top bit set, release
+    int32_t saved_value;  // for implementing binary decisions
+    int32_t min;
+    int32_t max;
+    int32_t deadzone;
+    int32_t speed;
+    int32_t instance;
 };
 
 struct program_axis_properties {
-    __uint8_t program;   //PROGRAM_AXIS_PROPERTIES
-    __uint8_t joystick;
-    __uint16_t vendor;
-    __uint16_t product;
-    __uint8_t srcaxis;
-    __uint8_t flags;
-    __int16_t scale;    //8.8 fixed point
-    __int16_t bias;    //shift after scale
-    __uint16_t threshhold;
+    uint8_t program;   //PROGRAM_AXIS_PROPERTIES
+    uint8_t joystick;
+    uint16_t vendor;
+    uint16_t product;
+    uint8_t srcaxis;
+    uint8_t flags;
+    int16_t scale;    //8.8 fixed point
+    int16_t bias;    //shift after scale
+    uint16_t threshhold;
 };
 
 #define press sequence[0]
 #define release sequence[0]
 struct program_button_remap {
-    __uint8_t program;   //PROGRAM_BUTTON_REMAP
-    __uint8_t joystick;
-    __uint16_t vendor;
-    __uint16_t product;
-    __uint16_t srcbutton;
-    __uint8_t device;    //low bits of device identify joystick
-    __uint8_t type;
-    __uint8_t flags;
-    __uint16_t sequence[MAX_SEQUENCE];   //if top bit set, release
-    __int32_t speed;
-    __int32_t instance;
+    uint8_t program;   //PROGRAM_BUTTON_REMAP
+    uint8_t joystick;
+    uint16_t vendor;
+    uint16_t product;
+    uint16_t srcbutton;
+    uint8_t device;    //low bits of device identify joystick
+    uint8_t type;
+    uint8_t flags;
+    uint16_t sequence[MAX_SEQUENCE];   //if top bit set, release
+    int32_t speed;
+    int32_t instance;
 };
 
 struct program_code {
-    __uint8_t program;   //PROGRAM_CODE
+    uint8_t program;   //PROGRAM_CODE
     unsigned char code[MAX_CODE_SIZE]; //1024 4 byte codes
 };
 
