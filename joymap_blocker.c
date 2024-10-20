@@ -67,7 +67,7 @@ int open(const char *pathname, int flags, mode_t mode) {
                     if (r < 0) {
                         return fd;
                     }
-                    if ((!has_bit(evbit, EV_ABS)) || (!has_bit(evbit, EV_KEY))) {
+                    if (!has_bit(evbit, EV_ABS)) {
                         return fd;
                     }
 
@@ -129,7 +129,7 @@ int openat(int dirfd, const char *pathname, int flags, mode_t mode) {
                     if (r < 0) {
                         return fd;
                     }
-                    if ((!has_bit(evbit, EV_ABS)) || (!has_bit(evbit, EV_KEY))) {
+                    if (!has_bit(evbit, EV_ABS)) {
                         return fd;
                     }
 
