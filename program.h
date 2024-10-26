@@ -24,10 +24,29 @@
 #define RELEASEMASK        32768
 #define SEQUENCE_DONE        65535
 
+#define FORCE_NONE      0
+#define FORCE_CONSTANT  1
+#define FORCE_PERIODIC  2
+#define FORCE_SQUARE    4
+#define FORCE_TRIANGLE  8
+#define FORCE_SINE      16
+#define FORCE_SAW_UP    32
+#define FORCE_SAW_DOWN  64
+#define FORCE_CUSTOM    128
+#define FORCE_RAMP      256
+#define FORCE_SPRING    512
+#define FORCE_FRICTION  1024
+#define FORCE_DAMPER    2048
+#define FORCE_RUMBLE    4096
+#define FORCE_INERTIA   8192
+#define FORCE_GAIN      16384
+#define FORCE_AUTOCENTER  32768
+
 #define PROGRAM_AXIS_REMAP    1
 #define PROGRAM_BUTTON_REMAP    2
 #define PROGRAM_AXIS_PROPERTIES 3
 #define PROGRAM_CODE        4
+#define PROGRAM_FORCE_REMAP    5
 
 #define MAX_SEQUENCE        16    //approximately 8 keys max
 #define JOYSTICK_USE_VENDOR    255
@@ -151,6 +170,18 @@ struct program_button_remap {
     int32_t instance;
 };
 
+struct program_force_remap {
+    uint8_t program;   //PROGRAM_FORCE_REMAP
+    uint8_t joystick;
+    uint16_t vendor;
+    uint16_t product;
+    uint8_t device;    //low bits of device identify joystick
+    uint32_t forces;   // bit flags for forces
+    int32_t instance;
+    int max_effects;
+    void *allocated;   // The allocated device. void *, because events defines that
+};
+
 struct program_code {
     uint8_t program;   //PROGRAM_CODE
     unsigned char code[MAX_CODE_SIZE]; //1024 4 byte codes
@@ -159,5 +190,6 @@ struct program_code {
 void code_set_program(struct program_code *code);
 void remap_button(struct program_button_remap *btn);
 void remap_axis(struct program_axis_remap *axis);
+void remap_ff(struct program_force_remap *axis);
 #endif
 

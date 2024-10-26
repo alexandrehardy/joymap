@@ -74,6 +74,9 @@ int main(int argc, char *argv[]) {
         printf("%d axes assignments.\n", naxes);
         for (i=0; i<naxes; i++)
             remap_axis(&axes[i]);
+        printf("%d force feedback assignments.\n", nforces);
+        for (i=0; i<nforces; i++)
+            remap_ff(&forces[i]);
         for (i=0; i<nscript; i++) {
             set_joystick_number(scriptassign[i].vendor, scriptassign[i].product,
                 scriptassign[i].id, scriptassign[i].instance, scriptassign[i].device);

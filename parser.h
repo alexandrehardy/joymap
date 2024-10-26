@@ -42,6 +42,7 @@
 #define JOYSTICK  289
 #define JOYSTICKS 290
 #define GLOBALVAR 291
+#define FORCE_FEEDBACK 292
 #define ERROR     10000
 
 #define MAX_SYMBOLS    512
@@ -90,10 +91,12 @@ extern struct program_code program;
 #define MAX_ASSIGN 1024
 extern struct program_button_remap buttons[MAX_ASSIGN];
 extern struct program_axis_remap axes[MAX_ASSIGN];
+extern struct program_force_remap forces[MAX_ASSIGN];
 extern struct scriptmap scriptassign[MAX_ASSIGN];
 extern int nbuttons;
 extern int naxes;
 extern int nscript;
+extern int nforces;
 extern int njoysticks;
 
 struct joystick {

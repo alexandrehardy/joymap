@@ -21,6 +21,7 @@ static struct reserved reserved[]={
     {"include", INCLUDE},
     {"joysticks", JOYSTICKS},
     {"joystick", JOYSTICK},
+    {"ff", FORCE_FEEDBACK},
     {NULL, 0}
 };
 
@@ -55,21 +56,24 @@ static int nextchar=NONE;
 static dictionary dict=NULL;
 static struct program_button_remap map;
 static struct program_axis_remap amap;
+static struct program_force_remap ffmap;
 static struct scriptmap script;
 struct program_code program;
 struct program_button_remap buttons[MAX_ASSIGN];
 struct program_axis_remap axes[MAX_ASSIGN];
+struct program_force_remap forces[MAX_ASSIGN];
 struct scriptmap scriptassign[MAX_ASSIGN];
 static int parse_err=0;
 int nbuttons=0;
 int naxes=0;
 int nscript=0;
 int njoysticks=0;
+int nforces=0;
 struct joystick joysticks[8];
 
 static int base=0;
 
-static char *id, *vendor, *product, *src, *target, *button, *device, *flags, *axis, *plus, *minus, *min, *max, *deadzone, *speed, *instance;
+static char *id, *vendor, *product, *src, *target, *button, *device, *flags, *force_flags, *axis, *plus, *minus, *min, *max, *deadzone, *speed, *instance;
 static char compile[256]="";
 
 static int ishex(char *s) {
@@ -179,6 +183,40 @@ static int parse_flags(char *s) {
         else if (strcmp(s, "trinary")==0) flags|=FLAG_TRINARY;
         else {
             sprintf(msg, "Unknown flag %s", s);
+            report(msg);
+        }
+        s=p+1;
+    }
+    return flags;
+}
+
+static uint32_t parse_forces(char *s) {
+    int flags=FORCE_NONE;
+    char *p=s;
+    int more=1;
+    char msg[256];
+    if (s==NULL) return flags;
+    while (more) {
+        while ((*p!='\0')&&(*p!=',')&&(*p!=';')) p++;
+        if (*p=='\0') more=0;
+        *p='\0';
+        if (strcmp(s, "constant")==0) flags|=FORCE_CONSTANT;
+        else if (strcmp(s, "square")==0) flags|=FORCE_PERIODIC|FORCE_SQUARE;
+        else if (strcmp(s, "triangle")==0) flags|=FORCE_PERIODIC|FORCE_TRIANGLE;
+        else if (strcmp(s, "sine")==0) flags|=FORCE_PERIODIC|FORCE_SINE;
+        else if (strcmp(s, "sawup")==0) flags|=FORCE_PERIODIC|FORCE_SAW_UP;
+        else if (strcmp(s, "sawdown")==0) flags|=FORCE_PERIODIC|FORCE_SAW_DOWN;
+        else if (strcmp(s, "custom")==0) flags|=FORCE_PERIODIC|FORCE_CUSTOM;
+        else if (strcmp(s, "ramp")==0) flags|=FORCE_RAMP;
+        else if (strcmp(s, "spring")==0) flags|=FORCE_SPRING;
+        else if (strcmp(s, "friction")==0) flags|=FORCE_FRICTION;
+        else if (strcmp(s, "damper")==0) flags|=FORCE_DAMPER;
+        else if (strcmp(s, "rumble")==0) flags|=FORCE_RUMBLE;
+        else if (strcmp(s, "inertia")==0) flags|=FORCE_INERTIA;
+        else if (strcmp(s, "gain")==0) flags|=FORCE_GAIN;
+        else if (strcmp(s, "autocenter")==0) flags|=FORCE_AUTOCENTER;
+        else {
+            sprintf(msg, "Unknown force %s", s);
             report(msg);
         }
         s=p+1;
@@ -791,6 +829,55 @@ static void parse_axis() {
     dict=NULL;
 }
 
+static void parse_force_feedback() {
+    struct token t;
+    int num;
+    t=readtoken();
+    parse_valuepairs();
+    id=lookup_dictionary(dict, "id");
+    vendor=lookup_dictionary(dict, "vendor");
+    product=lookup_dictionary(dict, "product");
+    device=lookup_dictionary(dict, "device");
+    instance=lookup_dictionary(dict, "number");
+    force_flags=lookup_dictionary(dict, "forces");
+    max=lookup_dictionary(dict, "max");
+    if ((id==NULL)&&((vendor==NULL)||(product==NULL))) {
+        reportline(t.line, t.pos, "Must have id, or vendor and product");
+    } else {
+        if (has_required(dict, "src", "target", "forces", NULL)) {
+            ffmap.program=PROGRAM_FORCE_REMAP;
+            if (id!=NULL)
+                ffmap.joystick=numeric(id);
+            else
+                ffmap.joystick=255;
+            ffmap.vendor=numeric(vendor);
+            ffmap.product=numeric(product);
+            ffmap.device=DEVICE_JOYSTICK + (numeric(device)&0xF);
+            ffmap.instance=numeric(instance);
+            ffmap.forces=parse_forces(force_flags);
+            ffmap.allocated=NULL;
+            ffmap.max_effects=numeric(device);
+            if (ffmap.max_effects == 0) {
+                ffmap.max_effects = 1;
+            }
+            num=numeric(device);
+            if (num>8) {
+                report("Maximum of 8 joysticks allowed");
+            } else {
+                if (num>=njoysticks) {
+                    njoysticks=num+1;
+                }
+                set_joystick_has_ff(num, ffmap.forces);
+                set_joystick_max_effects(num, ffmap.max_effects);
+            }
+            forces[nforces]=ffmap;
+            nforces++;
+        }
+    }
+    free_dictionary(dict);
+    dict=NULL;
+}
+
 static void parse_joystick() {
     struct token t;
     char *axes; char *buttons;
@@ -906,6 +993,8 @@ static void parse_lines() {
             parse_joysticks();
         } else if (t.type==INCLUDE) {
             parse_include();
+        } else if (t.type==FORCE_FEEDBACK) {
+            parse_force_feedback();
         } else {
             t=readtoken();
             error=1;

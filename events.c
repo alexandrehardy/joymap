@@ -283,6 +283,7 @@ void update_event_handlers() {
             for (number=0; number < MAX_IDENTICAL_DEVICES; number++) {
                 device = get_device(id.vendor, id.product, i, number, 0);
                 if ((device != NULL) && (!(device->used))) {
+                    fprintf(stderr, "Mapping device %s (vendor=0x%04x, product=0x%04x)\n", devname, id.vendor, id.product);
                     device->fd = event_devices[i].fd;
                     device->removed = 0;
                     device->locked = 0;
@@ -373,6 +374,7 @@ void install_event_handlers() {
             for (number=0; number < MAX_IDENTICAL_DEVICES; number++) {
                 mapping = get_device(id.vendor, id.product, i, number, 0);
                 if ((mapping != NULL) && (!(mapping->used))) {
+                    fprintf(stderr, "Mapping device %s (vendor=0x%04x, product=0x%04x)\n", devname, id.vendor, id.product);
                     mapping->fd = fd;
                     mapping->removed = 0;
                     mapping->locked = 0;
@@ -818,6 +820,19 @@ void remap_button(struct program_button_remap *btn) {
             mapper->map[shifted].button_press[btn->srcbutton]=btn;
     }
 }
+
+void remap_ff(struct program_force_remap *force) {
+    struct mapping *mapper;
+
+    if (force->program!=PROGRAM_FORCE_REMAP) return;
+    mapper = get_device(force->vendor, force->product, force->joystick, force->instance, 1);
+
+    if (mapper==NULL) return;
+    mapper->mapped=1;
+    grab_device(mapper);
+    force->allocated = (void *)mapper;
+}
+
 
 void set_joystick_number(uint16_t vendor, uint16_t product, uint16_t event_id, int instance, int device) {
     struct mapping *mapper;

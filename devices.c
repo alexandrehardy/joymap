@@ -15,6 +15,7 @@
 #define INTERVAL      50
 #define ABS_UL        1 + ABS_MAX / ULONG_BITS
 #define KEY_UL        1 + KEY_MAX / ULONG_BITS
+#define FF_UL         1 + FF_MAX / ULONG_BITS
 
 #ifndef ULONG_BITS
 #define ULONG_BITS (8 * sizeof (unsigned long))
@@ -45,19 +46,21 @@ struct joystick_device {
     struct jscal cal;
     unsigned long absbits[ABS_UL];
     unsigned long keybits[KEY_UL];
+    unsigned long ffbits[FF_UL];
+    int max_effects;
 };
 
 static struct joystick_device devices[NUM_JOYSTICKS]={
-    {0,0,-1, {0,0,1000}, {0}, {0}},
-    {0,0,-1, {0,0,1000}, {0}, {0}},
-    {0,0,-1, {0,0,1000}, {0}, {0}},
-    {0,0,-1, {0,0,1000}, {0}, {0}},
-    {0,0,-1, {0,0,1000}, {0}, {0}},
-    {0,0,-1, {0,0,1000}, {0}, {0}},
-    {0,0,-1, {0,0,1000}, {0}, {0}},
-    {0,0,-1, {0,0,1000}, {0}, {0}},
-    {0,0,-1, {0,0,1000}, {0}, {0}},
-    {0,0,-1, {0,0,1000}, {0}, {0}}
+    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0}
 };
 
 static int mouse_fd;
@@ -96,6 +99,65 @@ void set_joystick_has_button(int js, int button) {
 void set_joystick_has_axis(int js, int axis) {
     if ((js<0)||(js>NUM_JOYSTICKS)) return;
     set_bit(devices[js].absbits, axis);
+}
+
+void set_joystick_has_ff(int js, int effects) {
+    if ((js<0)||(js>NUM_JOYSTICKS)) return;
+    if (effects & FORCE_CONSTANT) {
+        set_bit(devices[js].ffbits, FF_CONSTANT);
+    }
+    if (effects & FORCE_PERIODIC) {
+        set_bit(devices[js].ffbits, FF_PERIODIC);
+    }
+    if (effects & FORCE_SQUARE) {
+        set_bit(devices[js].ffbits, FF_SQUARE);
+    }
+    if (effects & FORCE_TRIANGLE) {
+        set_bit(devices[js].ffbits, FF_TRIANGLE);
+    }
+    if (effects & FORCE_SINE) {
+        set_bit(devices[js].ffbits, FF_SINE);
+    }
+    if (effects & FORCE_SAW_UP) {
+        set_bit(devices[js].ffbits, FF_SAW_UP);
+    }
+    if (effects & FORCE_SAW_DOWN) {
+        set_bit(devices[js].ffbits, FF_SAW_DOWN);
+    }
+    if (effects & FORCE_CUSTOM) {
+        set_bit(devices[js].ffbits, FF_CUSTOM);
+    }
+    if (effects & FORCE_RAMP) {
+        set_bit(devices[js].ffbits, FF_RAMP);
+    }
+    if (effects & FORCE_SPRING) {
+        set_bit(devices[js].ffbits, FF_SPRING);
+    }
+    if (effects & FORCE_FRICTION) {
+        set_bit(devices[js].ffbits, FF_FRICTION);
+    }
+    if (effects & FORCE_DAMPER) {
+        set_bit(devices[js].ffbits, FF_DAMPER);
+    }
+    if (effects & FORCE_RUMBLE) {
+        set_bit(devices[js].ffbits, FF_RUMBLE);
+    }
+    if (effects & FORCE_INERTIA) {
+        set_bit(devices[js].ffbits, FF_INERTIA);
+    }
+    if (effects & FORCE_GAIN) {
+        set_bit(devices[js].ffbits, FF_GAIN);
+    }
+    if (effects & FORCE_AUTOCENTER) {
+        set_bit(devices[js].ffbits, FF_AUTOCENTER);
+    }
+}
+
+void set_joystick_max_effects(int js, int max) {
+    if ((js<0)||(js>NUM_JOYSTICKS)) return;
+    if (max > devices[js].max_effects) {
+        devices[js].max_effects = max;
+    }
 }
 
 void set_skip_unused() {
@@ -147,7 +209,7 @@ void register_devices(int add_code_device) {
     int i, j;
     struct uinput_user_dev dev;
     for (i=0; i<NUM_JOYSTICKS; i++) {
-        if ((devices[i].axes == 0) && (devices[i].buttons == 0)) {
+        if ((devices[i].axes == 0) && (devices[i].buttons == 0) && (devices[i].max_effects == 0)) {
             continue;
         }
         devices[i].fd = valid_open(get_config(UINPUT_DEV), O_WRONLY);
@@ -164,6 +226,11 @@ void register_devices(int add_code_device) {
                 safe_ioctl3(devices[i].fd, UI_SET_KEYBIT, BTN_JOYSTICK+j);
             }
         }
+        for (j=0; j<FF_MAX; j++) {
+            if (has_bit(devices[i].ffbits, j)) {
+                safe_ioctl3(devices[i].fd, UI_SET_FFBIT, j);
+            }
+        }
 
         memset(&dev, 0, sizeof(dev));
         sprintf(dev.name, "JOYMAP Joystick %d", i);
@@ -172,7 +239,7 @@ void register_devices(int add_code_device) {
         dev.id.vendor = 0x00ff;
         dev.id.product = 0x0001;
         dev.id.version = 0x0000;
-        dev.ff_effects_max = 0;
+        dev.ff_effects_max = devices[i].max_effects;
 
         for (j = 0; j < ABS_MAX + 1; j++) {
             dev.absmax[j] = 32767;
