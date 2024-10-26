@@ -56,6 +56,8 @@ void write_pid_file();
 void set_daemonize(int set);
 int should_daemonize();
 void set_event_input_calibrate(int set);
+struct ff_effect;
+struct input_event;
 int forward_ff_event(void *handle, struct input_event ev);
 int forward_ff_upload(void *handle, struct ff_effect *effect);
 int forward_ff_erase(void *handle, uint32_t effect_id);
