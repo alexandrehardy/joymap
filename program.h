@@ -59,6 +59,7 @@
 // if the number of axes is too large (64)
 #define MAX_AXES            32
 #define MAX_BUTTONS         32
+#define MAX_FF              32
 
 //virtual machine instructions
 #define HALT    0

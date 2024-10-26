@@ -132,6 +132,7 @@ int main(int argc, char *argv[]) {
     while (1) {
         start = clock_millis();
         poll_joystick_loop(timeout);
+        poll_ff();
         stop = clock_millis();
         timeout -= stop - start;
         device_poll_timer -= stop - start;

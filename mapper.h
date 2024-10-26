@@ -4,6 +4,7 @@
 #include "program.h"
 
 void poll_joystick_loop();
+void poll_ff();
 void install_event_handlers();
 void update_event_handlers();
 void register_devices(int add_code_device);
@@ -11,14 +12,14 @@ void unregister_devices();
 void press_key(int code, int value);
 void press_joy_button(int j, int code, int value);
 void set_joy_axis(int j, int axis, int value);
+void set_joy_ff_status(int j, int effect, int value);
 void remove_all_joysticks(void);
 void set_num_joysticks(int num);
 void set_num_axes(int js, int axes);
 void set_num_buttons(int js, int buttons);
 void set_joystick_has_button(int js, int button);
 void set_joystick_has_axis(int js, int axis);
-void set_joystick_has_ff(int js, int effect);
-void set_joystick_max_effects(int js, int max);
+void set_joystick_ff_program(int js, struct program_force_remap *map);
 void set_skip_unused();
 void code_button(int code, int value);
 void code_axis(int axis, int value);
@@ -55,5 +56,8 @@ void write_pid_file();
 void set_daemonize(int set);
 int should_daemonize();
 void set_event_input_calibrate(int set);
+int forward_ff_event(void *handle, struct input_event ev);
+int forward_ff_upload(void *handle, struct ff_effect *effect);
+int forward_ff_erase(void *handle, uint32_t effect_id);
 
 #endif

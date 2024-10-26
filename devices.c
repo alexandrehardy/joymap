@@ -1,11 +1,13 @@
 #include <unistd.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <linux/ioctl.h>
 #include <linux/uinput.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/time.h>
+#include <errno.h>
 #include "config.h"
 #include "clock.h"
 #include "program.h"
@@ -48,6 +50,7 @@ struct joystick_device {
     unsigned long keybits[KEY_UL];
     unsigned long ffbits[FF_UL];
     int max_effects;
+    struct program_force_remap *ff[MAX_FF];
 };
 
 static struct joystick_device devices[NUM_JOYSTICKS]={
@@ -101,8 +104,11 @@ void set_joystick_has_axis(int js, int axis) {
     set_bit(devices[js].absbits, axis);
 }
 
-void set_joystick_has_ff(int js, int effects) {
+void set_joystick_ff_program(int js, struct program_force_remap *map) {
+    int i;
+    int effects;
     if ((js<0)||(js>NUM_JOYSTICKS)) return;
+    effects = map->forces;
     if (effects & FORCE_CONSTANT) {
         set_bit(devices[js].ffbits, FF_CONSTANT);
     }
@@ -151,12 +157,13 @@ void set_joystick_has_ff(int js, int effects) {
     if (effects & FORCE_AUTOCENTER) {
         set_bit(devices[js].ffbits, FF_AUTOCENTER);
     }
-}
-
-void set_joystick_max_effects(int js, int max) {
-    if ((js<0)||(js>NUM_JOYSTICKS)) return;
-    if (max > devices[js].max_effects) {
-        devices[js].max_effects = max;
+    if (map->max_effects > devices[js].max_effects) {
+        devices[js].max_effects = map->max_effects;
+    }
+    for (i=0; i<MAX_FF; i++) {
+        if (devices[js].ff[i] == NULL) {
+            devices[js].ff[i] = map;
+        }
     }
 }
 
@@ -196,7 +203,7 @@ int safe_write(int fd, void *data, int size) {
     int r = write(fd, data, size);
     if (r != size) {
         if (r < 0) {
-            perror("Failed to execute ioctl");
+            perror("Failed to execute write");
             exit(1);
         }
         fprintf(stderr, "Short write\n");
@@ -212,7 +219,7 @@ void register_devices(int add_code_device) {
         if ((devices[i].axes == 0) && (devices[i].buttons == 0) && (devices[i].max_effects == 0)) {
             continue;
         }
-        devices[i].fd = valid_open(get_config(UINPUT_DEV), O_WRONLY);
+        devices[i].fd = valid_open(get_config(UINPUT_DEV), O_RDWR | O_NONBLOCK);
 
         safe_ioctl3(devices[i].fd, UI_SET_EVBIT, EV_KEY);
         safe_ioctl3(devices[i].fd, UI_SET_EVBIT, EV_ABS);
@@ -579,4 +586,84 @@ void set_joy_axis(int j, int axis, int value) {
     event.code=SYN_REPORT;
     event.value=0;
     safe_write(devices[j].fd, &event, sizeof(event));
+}
+
+void set_joy_ff_status(int j, int effect, int value) {
+    struct input_event event;
+    gettimeofday(&event.time, NULL);
+    event.type=EV_FF_STATUS;
+    event.code=effect;
+    event.value=value;
+    safe_write(devices[j].fd, &event, sizeof(event));
+}
+
+struct program_force_remap *get_ff_map(struct joystick_device *js) {
+    int i;
+    for (i=0; i<MAX_FF; i++) {
+        if (js->ff[i]) {
+            return js->ff[i];
+        }
+    }
+    return NULL;
+}
+
+void poll_ff() {
+    int i, n=0;
+    int rb;
+    struct input_event ev;
+    struct joystick_device *jmapper[NUM_JOYSTICKS];
+    struct joystick_device *js;
+    struct pollfd polled_fds[NUM_JOYSTICKS];
+    struct program_force_remap *map;
+    struct uinput_ff_upload upload;
+    struct uinput_ff_erase erase;
+
+    for (i=0; i<njoysticks; i++) {
+        if (devices[i].max_effects) {
+            jmapper[n] = devices+i;
+            polled_fds[n].fd = devices[i].fd;
+            polled_fds[n++].events = POLLIN;
+        }
+    }
+
+    poll(polled_fds, n, 0);
+    for (i=0; i<n; i++) {
+        if (polled_fds[i].revents&POLLIN) {
+            rb=1;
+            js = jmapper[i];
+            while (rb > 0) {
+                rb=read(polled_fds[i].fd, &ev, sizeof(struct input_event));
+                if (rb > 0) {
+                    if (ev.type == EV_FF) {
+                        // Find device to write to, and send this info
+                        map = get_ff_map(js);
+                        forward_ff_event(map->allocated, ev);
+                    }
+                    if (ev.type != EV_UINPUT) {
+                        continue;
+                    }
+                    map = get_ff_map(js);
+                    if (!map) {
+                        continue;
+                    }
+                    switch (ev.code) {
+                        case UI_FF_UPLOAD:
+                            // Forward the request to the device.
+                            upload.request_id = ev.value;
+                            ioctl(polled_fds[i].fd, UI_BEGIN_FF_UPLOAD, &upload);
+                            upload.old.id = upload.effect.id;
+                            upload.retval = forward_ff_upload(map->allocated, &upload.effect);
+                            ioctl(polled_fds[i].fd, UI_END_FF_UPLOAD, &upload);
+                            break;
+                        case UI_FF_ERASE:
+                            erase.request_id = ev.value;
+                            ioctl(polled_fds[i].fd, UI_BEGIN_FF_ERASE, &erase);
+                            erase.retval = forward_ff_erase(map->allocated, erase.effect_id);
+                            ioctl(polled_fds[i].fd, UI_END_FF_ERASE, &erase);
+                            break;
+                    }
+                }
+            }
+        }
+    }
 }

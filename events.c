@@ -9,6 +9,7 @@
  */
 
 
+#include <errno.h>
 #include <fcntl.h>
 #include <linux/input.h>
 #include <unistd.h>
@@ -24,6 +25,7 @@
 #define MAX_EVENTS      512
 #define MAX_DEVICES     512
 #define MAX_IDENTICAL_DEVICES 5
+#define MAX_EFFECTS     FF_MAX_EFFECTS
 
 #define MSECS(t)        (1000 * ((t) / HZ) + 1000 * ((t) % HZ) / HZ)
 
@@ -53,6 +55,8 @@ struct mapping {
     int used;
     //two maps, one for shifted, and one for not shifted
     struct shift_map map[2];
+    struct program_force_remap *ff[MAX_FF];
+    int effect_map[MAX_EFFECTS];
     struct event_device *event_device;
 };
 
@@ -292,6 +296,9 @@ void update_event_handlers() {
                     device->vendor = id.vendor;
                     device->product = id.product;
                     device->used = 1;
+                    for (j = 0; j < MAX_EFFECTS; j++) {
+                        device->effect_map[j] = -1;
+                    }
                     grab_device(device);
                     if (event_calibrate) {
                         for (j = 0; j < ABS_MAX + 1; j++) {
@@ -339,7 +346,7 @@ void install_event_handlers() {
             continue;
         }
         sprintf(name, "%s%d", get_config(EVENT_DEV), i);
-        int fd=open(name, O_RDONLY|O_NONBLOCK);
+        int fd=open(name, O_RDWR|O_NONBLOCK);
         if (fd<0) {
             event_devices[i].fd = 0;
             event_devices[i].removed = 1;
@@ -383,6 +390,9 @@ void install_event_handlers() {
                     mapping->vendor = id.vendor;
                     mapping->product = id.product;
                     mapping->used = 1;
+                    for (j = 0; j < MAX_EFFECTS; j++) {
+                        mapping->effect_map[j] = -1;
+                    }
                     grab_device(mapping);
                     if (event_calibrate) {
                         for (j = 0; j < ABS_MAX + 1; j++) {
@@ -470,6 +480,7 @@ static inline int recalibrate(struct event_device *device, int axis, int value) 
 
 static void process_key(struct mapping *mapper, int key, int value);
 static void process_axis(struct mapping *mapper, int axis, int value);
+static void process_ff(struct mapping *mapper, int effect, int value);
 void poll_joystick_loop() {
     int i, j, n=0;
     struct pollfd polled_fds[MAX_DEVICES];
@@ -503,6 +514,11 @@ void poll_joystick_loop() {
                     if (ev[j].type==EV_ABS) {
                         value = recalibrate(poll_mapper[i]->event_device, ev[j].code, ev[j].value);
                         process_axis(poll_mapper[i], ev[j].code, value);
+                    }
+                    if (ev[j].type==EV_FF_STATUS) {
+                        /* code is the force feedback identifier */
+                        /* value is one of FF_STATUS_STOPPED or FF_STATUS_PLAYING */
+                        process_ff(poll_mapper[i], ev[j].code, ev[j].value);
                     }
                 }
             }
@@ -775,6 +791,15 @@ static void process_axis(struct mapping *mapper, int axis, int value) {
     }
 }
 
+static void process_ff(struct mapping *mapper, int effect, int status) {
+    int i;
+    for (i=0; i<MAX_FF; i++) {
+        if (mapper->ff[i]) {
+            set_joy_ff_status(mapper->ff[i]->device, effect, status);
+        }
+    }
+}
+
 void remap_axis(struct program_axis_remap *axis) {
     struct mapping *mapper;
     int shifted;
@@ -822,6 +847,7 @@ void remap_button(struct program_button_remap *btn) {
 }
 
 void remap_ff(struct program_force_remap *force) {
+    int i;
     struct mapping *mapper;
 
     if (force->program!=PROGRAM_FORCE_REMAP) return;
@@ -831,6 +857,12 @@ void remap_ff(struct program_force_remap *force) {
     mapper->mapped=1;
     grab_device(mapper);
     force->allocated = (void *)mapper;
+    for (i=0; i<MAX_FF; i++) {
+        if (mapper->ff[i] == NULL) {
+            mapper->ff[i] = force;
+            return;
+        }
+    }
 }
 
 void remap_empty(uint16_t vendor, uint16_t product, int instance) {
@@ -847,4 +879,103 @@ void set_joystick_number(uint16_t vendor, uint16_t product, uint16_t event_id, i
     if (mapper==NULL) return;
     mapper->mapped=1;
     mapper->jsnum=device;
+}
+
+int get_effect_code(struct mapping *mapper, int effect_code) {
+    if (effect_code < 0) {
+        return -1;
+    }
+    if (effect_code >= MAX_EFFECTS) {
+        return -1;
+    }
+    return mapper->effect_map[effect_code];
+}
+
+void set_effect_code(struct mapping *mapper, int effect_code, int device_code) {
+    if (effect_code < 0) {
+        return;
+    }
+    if (effect_code >= MAX_EFFECTS) {
+        return;
+    }
+    mapper->effect_map[effect_code] = device_code;
+}
+
+int forward_ff_event(void *handle, struct input_event ev) {
+    struct mapping *mapper;
+    int r;
+
+    if (handle == NULL) {
+        return -EINVAL;
+    }
+
+    mapper = (struct mapping *)handle;
+    if ((!mapper->mapped) || (mapper->removed)) {
+        return 0;
+    }
+    if (ev.type == EV_FF) {
+        if (ev.code < FF_MAX_EFFECTS) {
+            ev.code = get_effect_code(mapper, ev.code);
+            if (ev.code == -1) {
+                return -EINVAL;
+            }
+        }
+    }
+    r = write(mapper->fd, &ev, sizeof(ev));
+    if (r < 0) {
+        return -errno;
+    }
+    return 0;
+}
+
+int forward_ff_upload(void *handle, struct ff_effect *effect) {
+    struct mapping *mapper;
+    int r, uinput_id;
+
+    if (handle == NULL) {
+        return -EINVAL;
+    }
+
+    mapper = (struct mapping *)handle;
+    if ((!mapper->mapped) || (mapper->removed)) {
+        return 0;
+    }
+
+    uinput_id = effect->id;
+    // remap to device id
+    effect->id = get_effect_code(mapper, uinput_id);
+    r = ioctl(mapper->fd, EVIOCSFF, effect);
+    if (r < 0) {
+        // restore the id
+        effect->id = uinput_id;
+        return -errno;
+    }
+    set_effect_code(mapper, uinput_id, effect->id);
+    // restore the id
+    effect->id = uinput_id;
+    return 0;
+}
+
+int forward_ff_erase(void *handle, uint32_t effect_id) {
+    struct mapping *mapper;
+    int r;
+
+    if (handle == NULL) {
+        return -EINVAL;
+    }
+
+    mapper = (struct mapping *)handle;
+    if ((!mapper->mapped) || (mapper->removed)) {
+        return 0;
+    }
+
+    effect_id = get_effect_code(mapper, effect_id);
+    if (effect_id < 0) {
+        return -EINVAL;
+    }
+    r = ioctl(mapper->fd, EVIOCRMFF, effect_id);
+    if (r < 0) {
+        return -errno;
+    }
+    return 0;
 }
