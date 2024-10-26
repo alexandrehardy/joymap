@@ -44,6 +44,7 @@ static char *known_keys[]={
     "deadzone",
     "speed",
     "number",
+    "forces",
     NULL
 };
 
@@ -186,6 +187,7 @@ static int parse_flags(char *s) {
             report(msg);
         }
         s=p+1;
+        p=s;
     }
     return flags;
 }
@@ -220,6 +222,7 @@ static uint32_t parse_forces(char *s) {
             report(msg);
         }
         s=p+1;
+        p=s;
     }
     return flags;
 }
@@ -844,35 +847,33 @@ static void parse_force_feedback() {
     if ((id==NULL)&&((vendor==NULL)||(product==NULL))) {
         reportline(t.line, t.pos, "Must have id, or vendor and product");
     } else {
-        if (has_required(dict, "src", "target", "forces", NULL)) {
-            ffmap.program=PROGRAM_FORCE_REMAP;
-            if (id!=NULL)
-                ffmap.joystick=numeric(id);
-            else
-                ffmap.joystick=255;
-            ffmap.vendor=numeric(vendor);
-            ffmap.product=numeric(product);
-            ffmap.device=DEVICE_JOYSTICK + (numeric(device)&0xF);
-            ffmap.instance=numeric(instance);
-            ffmap.forces=parse_forces(force_flags);
-            ffmap.allocated=NULL;
-            ffmap.max_effects=numeric(device);
-            if (ffmap.max_effects == 0) {
-                ffmap.max_effects = 1;
-            }
-            num=numeric(device);
-            if (num>8) {
-                report("Maximum of 8 joysticks allowed");
-            } else {
-                if (num>=njoysticks) {
-                    njoysticks=num+1;
-                }
-                set_joystick_has_ff(num, ffmap.forces);
-                set_joystick_max_effects(num, ffmap.max_effects);
-            }
-            forces[nforces]=ffmap;
-            nforces++;
+        ffmap.program=PROGRAM_FORCE_REMAP;
+        if (id!=NULL)
+            ffmap.joystick=numeric(id);
+        else
+            ffmap.joystick=255;
+        ffmap.vendor=numeric(vendor);
+        ffmap.product=numeric(product);
+        ffmap.device=DEVICE_JOYSTICK + (numeric(device)&0xF);
+        ffmap.instance=numeric(instance);
+        ffmap.forces=parse_forces(force_flags);
+        ffmap.allocated=NULL;
+        ffmap.max_effects=numeric(device);
+        if (ffmap.max_effects == 0) {
+            ffmap.max_effects = 1;
         }
+        num=numeric(device);
+        if (num>8) {
+            report("Maximum of 8 joysticks allowed");
+        } else {
+            if (num>=njoysticks) {
+                njoysticks=num+1;
+            }
+            set_joystick_has_ff(num, ffmap.forces);
+            set_joystick_max_effects(num, ffmap.max_effects);
+        }
+        forces[nforces]=ffmap;
+        nforces++;
     }
     free_dictionary(dict);
     dict=NULL;
