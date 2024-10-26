@@ -19,7 +19,7 @@ void print_data(int aval[], int bval[], int axes, int btns, unsigned long absbit
     int i;
     for (i=0; i<btns; i++) {
         if (has_bit(keybits, i+BTN_JOYSTICK)) {
-            printf("%2d |", bval[i]);
+            printf("%3d |", bval[i]);
         }
     }
     for (i=0; i<axes; i++) {
@@ -31,12 +31,12 @@ void print_data(int aval[], int bval[], int axes, int btns, unsigned long absbit
     fflush(stdout);
 }
 
-void print_data_hdr(int aval[], int bval[], int axes, int btns, unsigned long absbits[], unsigned long keybits[]) {
+void print_data_hdr(int aval[], int bval[], int axes, int btns, int btn_count, unsigned long absbits[], unsigned long keybits[]) {
     int i;
-    printf("js0: axes=%d, buttons=%d\n", axes, btns);
+    printf("js0: axes=%d, buttons=%d\n", axes, btn_count);
     for (i=0; i<btns; i++) {
         if (has_bit(keybits, i+BTN_JOYSTICK)) {
-            printf("b%02d|", i);
+            printf("b%03d|", i);
         }
     }
     for (i=0; i<axes; i++) {
@@ -47,7 +47,7 @@ void print_data_hdr(int aval[], int bval[], int axes, int btns, unsigned long ab
     printf("\n");
     for (i=0; i<btns; i++) {
         if (has_bit(keybits, i+BTN_JOYSTICK)) {
-            printf("____");
+            printf("_____");
         }
     }
     for (i=0; i<axes; i++) {
@@ -60,9 +60,10 @@ void print_data_hdr(int aval[], int bval[], int axes, int btns, unsigned long ab
 
 int main(int argc, char *argv[]) {
     int fd,i,r;
-    int aval[256];
-    int bval[256];
-    unsigned char axes, btns;
+    int aval[2048];
+    int bval[2048];
+    unsigned int axes, btns;
+    int btn_count = 0;
     struct input_id id;
     char devname[256];
     struct input_event ev;
@@ -103,6 +104,7 @@ int main(int argc, char *argv[]) {
     fprintf(stderr, "Found device %s (vendor=0x%04x, product=0x%04x)\n", devname, id.vendor, id.product);
     axes = 0;
     btns = 0;
+    btn_count = 0;
     for (i=0; i<ABS_MAX; i++) {
         if (has_bit(absbits, i)) {
             axes = i + 1;
@@ -111,12 +113,13 @@ int main(int argc, char *argv[]) {
     for (i=BTN_JOYSTICK; i<KEY_MAX; i++) {
         if (has_bit(keybits, i)) {
             btns = i + 1 - BTN_JOYSTICK;
+            btn_count++;
         }
     }
 
     memset(aval, 0, sizeof(aval));
     memset(bval, 0, sizeof(bval));
-    print_data_hdr(aval, bval, axes, btns, absbits, keybits);
+    print_data_hdr(aval, bval, axes, btns, btn_count, absbits, keybits);
 
     while (1) {
         if (read(fd, &ev, sizeof(ev))==sizeof(ev)) {
