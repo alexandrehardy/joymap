@@ -833,6 +833,12 @@ void remap_ff(struct program_force_remap *force) {
     force->allocated = (void *)mapper;
 }
 
+void remap_empty(uint16_t vendor, uint16_t product, int instance) {
+    struct mapping *mapper;
+    mapper = get_device(vendor, product, 0, instance, 1);
+    if (mapper==NULL) return;
+    mapper->mapped=1;
+}
 
 void set_joystick_number(uint16_t vendor, uint16_t product, uint16_t event_id, int instance, int device) {
     struct mapping *mapper;

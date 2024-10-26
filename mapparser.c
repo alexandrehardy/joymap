@@ -1028,3 +1028,65 @@ int parse_map(void) {
 void set_mapper_file(FILE *file) {
     fmap = file;
 }
+
+int has_program_instance(uint16_t vendor, uint16_t product, int instance) {
+    int i;
+    for (i=0; i<nbuttons; i++) {
+        if (buttons[i].vendor != vendor)
+            continue;
+        if (buttons[i].product != product)
+            continue;
+        if (buttons[i].instance != instance)
+            continue;
+        return 1;
+    }
+    for (i=0; i<naxes; i++) {
+        if (axes[i].vendor != vendor)
+            continue;
+        if (axes[i].product != product)
+            continue;
+        if (axes[i].instance != instance)
+            continue;
+        return 1;
+    }
+    for (i=0; i<nforces; i++) {
+        if (forces[i].vendor != vendor)
+            continue;
+        if (forces[i].product != product)
+            continue;
+        if (forces[i].instance != instance)
+            continue;
+        return 1;
+    }
+    return 0;
+}
+
+int max_program_instance(uint16_t vendor, uint16_t product) {
+    int i;
+    int max = -1;
+    for (i=0; i<nbuttons; i++) {
+        if (buttons[i].vendor != vendor)
+            continue;
+        if (buttons[i].product != product)
+            continue;
+        if (buttons[i].instance > max)
+            max = buttons[i].instance;
+    }
+    for (i=0; i<naxes; i++) {
+        if (axes[i].vendor != vendor)
+            continue;
+        if (axes[i].product != product)
+            continue;
+        if (axes[i].instance > max)
+            max = axes[i].instance;
+    }
+    for (i=0; i<nforces; i++) {
+        if (forces[i].vendor != vendor)
+            continue;
+        if (forces[i].product != product)
+            continue;
+        if (forces[i].instance > max)
+            max = forces[i].instance;
+    }
+    return max;
+}

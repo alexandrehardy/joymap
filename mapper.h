@@ -39,6 +39,8 @@ void release_mouse_buttons(void);
 void release_keys(void);
 void remap_button(struct program_button_remap *btn);
 void remap_axis(struct program_axis_remap *axis);
+void remap_ff(struct program_force_remap *force);
+void remap_empty(uint16_t vendor, uint16_t product, int instance);
 void set_joystick_number(uint16_t vendor, uint16_t product, uint16_t event_id, int instance, int device);
 int mapper_code_install(void);
 int mapper_code_uninstall(void);

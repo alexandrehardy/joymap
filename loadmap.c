@@ -17,7 +17,8 @@
 #define DEVICE_POLL_TIMER     2000 // every two seconds
 
 int main(int argc, char *argv[]) {
-    int i;
+    int i, j;
+    int max_instance;
     int parse_err;
     int timeout;
     int device_poll_timer;
@@ -68,6 +69,44 @@ int main(int argc, char *argv[]) {
         }
 
         register_devices(program.code[0] != HALT);
+        /* Create any device instances that are skipped, so that we detect properly */
+        for (i=0; i<nbuttons; i++) {
+            if (buttons[i].vendor && buttons[i].product) {
+                max_instance = max_program_instance(buttons[i].vendor, buttons[i].product);
+                if (max_instance > 0) {
+                    for (j=0; j<max_instance; j++) {
+                        if (!has_program_instance(buttons[i].vendor, buttons[i].product, j)) {
+                            remap_empty(buttons[i].vendor, buttons[i].product, j);
+                        }
+                    }
+                }
+            }
+        }
+        for (i=0; i<naxes; i++) {
+            if (axes[i].vendor && axes[i].product) {
+                max_instance = max_program_instance(axes[i].vendor, axes[i].product);
+                if (max_instance > 0) {
+                    for (j=0; j<max_instance; j++) {
+                        if (!has_program_instance(axes[i].vendor, axes[i].product, j)) {
+                            remap_empty(axes[i].vendor, axes[i].product, j);
+                        }
+                    }
+                }
+            }
+        }
+        for (i=0; i<nforces; i++) {
+            if (forces[i].vendor && forces[i].product) {
+                max_instance = max_program_instance(forces[i].vendor, forces[i].product);
+                if (max_instance > 0) {
+                    for (j=0; j<max_instance; j++) {
+                        if (!has_program_instance(forces[i].vendor, forces[i].product, j)) {
+                            remap_empty(forces[i].vendor, forces[i].product, j);
+                        }
+                    }
+                }
+            }
+        }
+
         printf("%d button assignments.\n", nbuttons);
         for (i=0; i<nbuttons; i++)
             remap_button(&buttons[i]);
@@ -80,7 +119,6 @@ int main(int argc, char *argv[]) {
         for (i=0; i<nscript; i++) {
             set_joystick_number(scriptassign[i].vendor, scriptassign[i].product,
                 scriptassign[i].id, scriptassign[i].instance, scriptassign[i].device);
-
         }
         code_set_program(&program);
     } else {

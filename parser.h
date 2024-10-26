@@ -82,6 +82,8 @@ struct token readtoken();
 void init_tokenizer();
 int numeric(char *s);
 int parse_map(void);
+int has_program_instance(uint16_t vendor, uint16_t product, int instance);
+int max_program_instance(uint16_t vendor, uint16_t product);
 int parse_program(char *program, struct program_code *code);
 FILE *open_file(char *name);
 void set_base_directory(char *filename);
