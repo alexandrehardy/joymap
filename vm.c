@@ -30,6 +30,9 @@
 #define INTERVAL    50
 #define STACK_SIZE    1024
 #define MAX_THREADS    8
+#define MAX_VM_JS      16
+#define MAX_VM_AXES    128
+#define MAX_VM_BUTTONS 1024
 
 #define debug(...)
 //#define debug printf
@@ -46,9 +49,13 @@ static int16_t code_analog[64];
 //controller variables
 static uint8_t code_bit[128];
 //controller variables
-static int16_t js_analog[16][64];
+static int16_t *js_analog_mem = NULL;
+//static int16_t js_analog[MAX_VM_JS][MAX_VM_AXES];
+static int16_t *js_analog[MAX_VM_JS];
 //controller variables
-static uint8_t js_bit[16][128];
+static uint8_t *js_bit_mem = NULL;
+//static uint8_t js_bit[MAX_VM_JS][MAX_VM_BUTTONS];
+static uint8_t *js_bit[MAX_VM_JS];
 static int16_t currentmode=0;
 static int16_t firstscan=1;
 static int16_t clocktick=1;
@@ -109,8 +116,11 @@ void code_axis(int axis, int value);
 void execute_script(void);
 
 void code_notify_button(int js, int key, int value) {
-    if ((js>=0)&&(js<16))
-    if ((key-BTN_JOYSTICK>=0)&&(key-BTN_JOYSTICK<128)) {
+    if (js_bit_mem == NULL) {
+        return;
+    }
+    if ((js>=0)&&(js<MAX_VM_JS))
+    if ((key-BTN_JOYSTICK>=0)&&(key-BTN_JOYSTICK<MAX_VM_BUTTONS)) {
         if (js_bit[js][key-BTN_JOYSTICK]!=value) {
             js_bit[js][key-BTN_JOYSTICK]=value;
             program_run();
@@ -119,8 +129,11 @@ void code_notify_button(int js, int key, int value) {
 }
 
 void code_notify_axis(int js, int axis, int value) {
-    if ((js>=0)&&(js<16))
-    if ((axis>=0)&&(axis<64)) {
+    if (js_analog_mem == NULL) {
+        return;
+    }
+    if ((js>=0)&&(js<MAX_VM_JS))
+    if ((axis>=0)&&(axis<MAX_VM_AXES)) {
         if (js_analog[js][axis]!=value) {
             js_analog[js][axis]=value;
             program_run();
@@ -216,12 +229,12 @@ static int get_value(int address, int type, int array) {
             type=address&0xF000;
             address=address&0x00FF;
             if (type==0) {
-                if ((address+ofs>=0)&&(address+ofs<128))
+                if ((address+ofs>=0)&&(address+ofs<MAX_VM_BUTTONS))
                     return js_bit[js][address+ofs];
                 else
                     return 0;
             } else {
-                if ((address+ofs>=0)&&(address+ofs<64))
+                if ((address+ofs>=0)&&(address+ofs<MAX_VM_AXES))
                     return js_analog[js][address+ofs];
                 else
                     return 0;
@@ -504,11 +517,15 @@ int mapper_code_install(void) {
     int i, j;
     if (installed) return 0;
 
-    for (j=0; j<16; j++) {
-        for (i=0; i<64; i++) {
+    js_analog_mem=(int16_t *)malloc(MAX_VM_JS * MAX_VM_AXES * sizeof(int16_t));
+    js_bit_mem=(uint8_t *)malloc(MAX_VM_JS * MAX_VM_BUTTONS * sizeof(uint8_t));
+    for (j=0; j<MAX_VM_JS; j++) {
+        js_analog[j]=js_analog_mem + MAX_VM_AXES * j;
+        for (i=0; i<MAX_VM_AXES; i++) {
             js_analog[j][i]=0;
         }
-        for (i=0; i<128; i++) {
+        js_bit[j]=js_bit_mem + MAX_VM_BUTTONS * j;
+        for (i=0; i<MAX_VM_BUTTONS; i++) {
             js_bit[j][i]=0;
         }
     }

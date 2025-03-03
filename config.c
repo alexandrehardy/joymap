@@ -20,7 +20,7 @@ struct parameter {
 };
 
 void set_8bit_calibration(void) {
-    set_scale_factor(256, 1, 32767);
+    set_scale_factor(1, 256, 0);
 }
 
 void set_dynamic_calibration(void) {
