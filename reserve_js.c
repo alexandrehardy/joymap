@@ -39,6 +39,9 @@ void set_event_input_calibrate(int set) {
 void set_skip_unused() {
 }
 
+void set_nograb() {
+}
+
 void register_devices() {
     int i, j, r;
     struct uinput_user_dev dev;

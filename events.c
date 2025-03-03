@@ -76,6 +76,7 @@ struct event_device {
     struct calibration calibration[ABS_MAX+1];
 };
 
+static int nograb=0;
 static int shifted=0;
 static int event_calibrate=0;
 static uint16_t shift_vendor;
@@ -86,6 +87,10 @@ struct event_device event_devices[MAX_EVENTS] = {0};
 
 void set_event_input_calibrate(int set) {
     event_calibrate = set;
+}
+
+void set_nograb() {
+    nograb = 1;
 }
 
 struct mapping *get_device_by_id(uint16_t event_id, int create) {
@@ -221,12 +226,14 @@ void grab_device(struct mapping *device) {
     if (device->locked) {
         return;
     }
-    r = ioctl(device->fd, EVIOCGRAB, 1);
-    if (r < 0) {
-        perror("Failed to grab device");
-        fprintf(stderr, "Failed to lock device with vendor=0x%04x, product=0x%04x. Continuing anyway...\n", device->vendor, device->product);
-    } else {
-        fprintf(stderr, "Locked device, vendor=0x%04x, product=0x%04x\n", device->vendor, device->product);
+    if (!nograb) {
+        r = ioctl(device->fd, EVIOCGRAB, 1);
+        if (r < 0) {
+            perror("Failed to grab device");
+            fprintf(stderr, "Failed to lock device with vendor=0x%04x, product=0x%04x. Continuing anyway...\n", device->vendor, device->product);
+        } else {
+            fprintf(stderr, "Locked device, vendor=0x%04x, product=0x%04x\n", device->vendor, device->product);
+        }
     }
     device->locked = 1;
 }

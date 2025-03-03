@@ -44,6 +44,10 @@ void skip_unused_axes(void) {
     set_skip_unused();
 }
 
+void set_nolock(void) {
+    set_nograb();
+}
+
 void show_help(void);
 struct parameter cmdline_arg[CONFIG_MAX] = {
     /* UINPUT_DEV */
@@ -61,6 +65,7 @@ struct parameter cmdline_arg[CONFIG_MAX] = {
     {"-b", 0, set_background, "After loading the config, run loadmap in the background"},
     {"--background", 0, set_background, "After loading the config, run loadmap in the background"},
     {"--daemon", 0, set_background, "After loading the config, run loadmap in the background"},
+    {"--nolock", 0, set_nolock, "Don't lock devices for joymap use"},
     {"-h", 0, show_help, "Show this help"},
     {"--help", 0, show_help, "Show this help"},
     {NULL, 0, NULL, NULL}

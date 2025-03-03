@@ -21,6 +21,7 @@ void set_joystick_has_button(int js, int button);
 void set_joystick_has_axis(int js, int axis);
 void set_joystick_ff_program(int js, struct program_force_remap *map);
 void set_skip_unused();
+void set_nograb();
 void code_button(int code, int value);
 void code_axis(int axis, int value);
 void press_mouse_button(int code, int value);
