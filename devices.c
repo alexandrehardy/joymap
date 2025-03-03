@@ -555,8 +555,12 @@ int calibrate(int j, int v) {
     }
     if (v<devices[j].cal.min) devices[j].cal.min=v;
     if (v>devices[j].cal.max) devices[j].cal.max=v;
-    if (devices[j].cal.min==devices[j].cal.max)
+    if (devices[j].cal.min==devices[j].cal.max) {
         return v;
+    }
+    if (fabs(devices[j].cal.max) < 1e-5) {
+        return v;
+    }
     v=(v-devices[j].cal.min)*65536/devices[j].cal.max-devices[j].cal.min-32767;
     v=(v*32768)/(32768-cal_error);
     return v;
