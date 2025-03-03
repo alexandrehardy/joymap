@@ -57,6 +57,7 @@ struct mapping {
     struct shift_map map[2];
     struct program_force_remap *ff[MAX_FF];
     int effect_map[MAX_EFFECTS];
+    int inverse_effect_map[MAX_EFFECTS];
     struct event_device *event_device;
 };
 
@@ -305,6 +306,7 @@ void update_event_handlers() {
                     device->used = 1;
                     for (j = 0; j < MAX_EFFECTS; j++) {
                         device->effect_map[j] = -1;
+                        device->inverse_effect_map[j] = -1;
                     }
                     grab_device(device);
                     if (event_calibrate) {
@@ -399,6 +401,7 @@ void install_event_handlers() {
                     mapping->used = 1;
                     for (j = 0; j < MAX_EFFECTS; j++) {
                         mapping->effect_map[j] = -1;
+                        mapping->inverse_effect_map[j] = -1;
                     }
                     grab_device(mapping);
                     if (event_calibrate) {
@@ -798,11 +801,13 @@ static void process_axis(struct mapping *mapper, int axis, int value) {
     }
 }
 
+int get_uinput_effect_code(struct mapping *mapper, int effect_code);
 static void process_ff(struct mapping *mapper, int effect, int status) {
     int i;
+    int uinput_effect = get_uinput_effect_code(mapper, effect);
     for (i=0; i<MAX_FF; i++) {
         if (mapper->ff[i]) {
-            set_joy_ff_status(mapper->ff[i]->device, effect, status);
+            set_joy_ff_status(mapper->ff[i]->device, uinput_effect, status);
         }
     }
 }
@@ -898,6 +903,16 @@ int get_effect_code(struct mapping *mapper, int effect_code) {
     return mapper->effect_map[effect_code];
 }
 
+int get_uinput_effect_code(struct mapping *mapper, int effect_code) {
+    if (effect_code < 0) {
+        return -1;
+    }
+    if (effect_code >= MAX_EFFECTS) {
+        return -1;
+    }
+    return mapper->inverse_effect_map[effect_code];
+}
+
 void set_effect_code(struct mapping *mapper, int effect_code, int device_code) {
     if (effect_code < 0) {
         return;
@@ -905,7 +920,14 @@ void set_effect_code(struct mapping *mapper, int effect_code, int device_code) {
     if (effect_code >= MAX_EFFECTS) {
         return;
     }
+    if (device_code < 0) {
+        return;
+    }
+    if (device_code >= MAX_EFFECTS) {
+        return;
+    }
     mapper->effect_map[effect_code] = device_code;
+    mapper->inverse_effect_map[device_code] = effect_code;
 }
 
 int forward_ff_event(void *handle, struct input_event ev) {

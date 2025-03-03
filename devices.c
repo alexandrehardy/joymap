@@ -3,6 +3,7 @@
 #include <poll.h>
 #include <linux/ioctl.h>
 #include <linux/uinput.h>
+#include <math.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
