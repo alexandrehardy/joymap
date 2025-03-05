@@ -66,6 +66,7 @@ struct parameter cmdline_arg[CONFIG_MAX] = {
     {"--background", 0, set_background, "After loading the config, run loadmap in the background"},
     {"--daemon", 0, set_background, "After loading the config, run loadmap in the background"},
     {"--nolock", 0, set_nolock, "Don't lock devices for joymap use"},
+    {"--ffconst", 0, set_fake_ff_constant, "Pretend to have force feedback constant, map it to periodic"},
     {"-h", 0, show_help, "Show this help"},
     {"--help", 0, show_help, "Show this help"},
     {NULL, 0, NULL, NULL}

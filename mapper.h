@@ -22,6 +22,7 @@ void set_joystick_has_axis(int js, int axis);
 void set_joystick_ff_program(int js, struct program_force_remap *map);
 void set_skip_unused();
 void set_nograb();
+void set_fake_ff_constant();
 void code_button(int code, int value);
 void code_axis(int axis, int value);
 void press_mouse_button(int code, int value);
@@ -61,6 +62,6 @@ struct ff_effect;
 struct input_event;
 int forward_ff_event(void *handle, struct input_event ev);
 int forward_ff_upload(void *handle, struct ff_effect *effect);
-int forward_ff_erase(void *handle, uint32_t effect_id);
+int forward_ff_erase(void *handle, int effect_id);
 
 #endif

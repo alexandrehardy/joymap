@@ -73,6 +73,7 @@ struct event_device {
     int fd;
     int removed;
     int scanned;
+    int skip;
     struct mapping *mapping;
     struct calibration calibration[ABS_MAX+1];
 };
@@ -80,6 +81,7 @@ struct event_device {
 static int nograb=0;
 static int shifted=0;
 static int event_calibrate=0;
+static int fake_ff_constant=0;
 static uint16_t shift_vendor;
 static uint16_t shift_product;
 static uint16_t shift_button;
@@ -92,6 +94,10 @@ void set_event_input_calibrate(int set) {
 
 void set_nograb() {
     nograb = 1;
+}
+
+void set_fake_ff_constant() {
+    fake_ff_constant = 1;
 }
 
 struct mapping *get_device_by_id(uint16_t event_id, int create) {
@@ -249,6 +255,8 @@ void update_event_handlers() {
     for (i=0; i<MAX_EVENTS; i++) {
         if (!event_devices[i].fd)
             continue;
+        if (event_devices[i].skip)
+            continue;
         r = ioctl(event_devices[i].fd, EVIOCGID, &id);
         device = event_devices[i].mapping;
         if (r < 0) {
@@ -354,6 +362,9 @@ void install_event_handlers() {
         if (event_devices[i].fd != 0) {
             continue;
         }
+        if (event_devices[i].skip) {
+            continue;
+        }
         sprintf(name, "%s%d", get_config(EVENT_DEV), i);
         int fd=open(name, O_RDWR|O_NONBLOCK);
         if (fd<0) {
@@ -372,6 +383,7 @@ void install_event_handlers() {
                 event_devices[i].fd = 0;
                 event_devices[i].removed = 1;
                 event_devices[i].scanned = 1;
+                event_devices[i].skip = 1;
                 event_devices[i].mapping = NULL;
                 continue;
             }
@@ -424,6 +436,10 @@ void install_event_handlers() {
                     }
                     event_devices[i].mapping = mapping;
                     break;
+                } else {
+                    if (id.vendor==0x00ff) {
+                        event_devices[i].skip = 1;
+                    }
                 }
             }
         }
@@ -930,6 +946,26 @@ void set_effect_code(struct mapping *mapper, int effect_code, int device_code) {
     mapper->inverse_effect_map[device_code] = effect_code;
 }
 
+void remove_effect_code(struct mapping *mapper, int effect_code) {
+    int device_code;
+
+    if (effect_code < 0) {
+        return;
+    }
+    if (effect_code >= MAX_EFFECTS) {
+        return;
+    }
+    device_code = mapper->effect_map[effect_code];
+    mapper->effect_map[effect_code] = -1;
+    if (device_code < 0) {
+        return;
+    }
+    if (device_code >= MAX_EFFECTS) {
+        return;
+    }
+    mapper->inverse_effect_map[device_code] = -1;
+}
+
 int forward_ff_event(void *handle, struct input_event ev) {
     struct mapping *mapper;
     int r;
@@ -952,12 +988,56 @@ int forward_ff_event(void *handle, struct input_event ev) {
     }
     r = write(mapper->fd, &ev, sizeof(ev));
     if (r < 0) {
+        perror("Failed FF write");
         return -errno;
     }
     return 0;
 }
 
 int forward_ff_upload(void *handle, struct ff_effect *effect) {
+    struct mapping *mapper;
+    int r, uinput_id;
+    struct ff_effect original;
+
+    if (handle == NULL) {
+        return -EINVAL;
+    }
+
+    mapper = (struct mapping *)handle;
+    if ((!mapper->mapped) || (mapper->removed)) {
+        return 0;
+    }
+
+    uinput_id = effect->id;
+    if (fake_ff_constant) {
+        if (effect->type == FF_CONSTANT) {
+            original = *effect;
+            effect->type = FF_PERIODIC;
+            effect->u.periodic.envelope = original.u.constant.envelope;
+            effect->u.periodic.waveform = FF_SINE;
+            effect->u.periodic.period = 50;
+            effect->u.periodic.magnitude = original.u.constant.level;
+            effect->u.periodic.offset = 0;
+            effect->u.periodic.phase = 0;
+        }
+    }
+
+    // remap to device id
+    effect->id = get_effect_code(mapper, uinput_id);
+    r = ioctl(mapper->fd, EVIOCSFF, effect);
+    if (r < 0) {
+        // restore the id
+        perror("Failed FF upload");
+        effect->id = uinput_id;
+        return -errno;
+    }
+    set_effect_code(mapper, uinput_id, effect->id);
+    // restore the id
+    effect->id = uinput_id;
+    return 0;
+}
+
+int forward_ff_erase(void *handle, int effect_id) {
     struct mapping *mapper;
     int r, uinput_id;
 
@@ -970,41 +1050,16 @@ int forward_ff_upload(void *handle, struct ff_effect *effect) {
         return 0;
     }
 
-    uinput_id = effect->id;
-    // remap to device id
-    effect->id = get_effect_code(mapper, uinput_id);
-    r = ioctl(mapper->fd, EVIOCSFF, effect);
-    if (r < 0) {
-        // restore the id
-        effect->id = uinput_id;
-        return -errno;
-    }
-    set_effect_code(mapper, uinput_id, effect->id);
-    // restore the id
-    effect->id = uinput_id;
-    return 0;
-}
-
-int forward_ff_erase(void *handle, uint32_t effect_id) {
-    struct mapping *mapper;
-    int r;
-
-    if (handle == NULL) {
-        return -EINVAL;
-    }
-
-    mapper = (struct mapping *)handle;
-    if ((!mapper->mapped) || (mapper->removed)) {
-        return 0;
-    }
-
-    effect_id = get_effect_code(mapper, effect_id);
+    uinput_id = effect_id;
+    effect_id = get_effect_code(mapper, uinput_id);
     if (effect_id < 0) {
         return -EINVAL;
     }
     r = ioctl(mapper->fd, EVIOCRMFF, effect_id);
     if (r < 0) {
+        perror("Failed FF erase");
         return -errno;
     }
+    remove_effect_code(mapper, uinput_id);
     return 0;
 }

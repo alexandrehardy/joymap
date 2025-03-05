@@ -42,6 +42,9 @@ void set_skip_unused() {
 void set_nograb() {
 }
 
+void set_fake_ff_constant() {
+}
+
 void register_devices() {
     int i, j, r;
     struct uinput_user_dev dev;
