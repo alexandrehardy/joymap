@@ -82,8 +82,12 @@ to another event. The allowed keys are
                 binary} flag can be used to trigger events only when the axis is moved
                 completely in the other direction. The {\tt trinary} flag is similar to the binary flag
                 but also triggers events when the axis is centered (the 0 input value resets state).
-    \item {\bf min} -- The reported minimum value on the axis. Used for determining trigger levels.
-    \item {\bf max} -- The reported maximum value on the axis. Used for determining trigger levels.
+    \item {\bf imin} -- The reported minimum value on the axis. Used for determining trigger levels. This is the expected minimum value as reported by the physical joystick.
+    \item {\bf imax} -- The reported maximum value on the axis. Used for determining trigger levels. This is the expected maximum value as reported by the physical joystick
+    \item {\bf min} -- Alias for {\bf imin}.
+    \item {\bf max} -- Alias for {\bf imax}.
+    \item {\bf omin} -- The minumum value of the virtual joystick axis as reported to the operating system when the device is registered. The default value is -32768.
+    \item {\bf omax} -- The maximum value of the virtual joystick axis as reported to the operating system when the device is registered. The default value is 32767.
     \item {\bf deadzone} -- The deadzone for the axis.
     \item {\bf speed} -- for mouse axis targets, this is a speed setting from 0 (no movement) to 32767 (very fast and default)
 \end{itemize}
@@ -92,7 +96,7 @@ joystick. Note that {\tt vendor} and {\tt product} should be omitted if {\tt id}
 The {\tt kbd} target only supports button presses.
 
 \strut\\
-If {\tt min} and {\tt max} are specified, then the input will be remapped into the range $[-32767, 32767]$ using the
+If {\tt imin} and {\tt imax} are specified, then the input will be remapped into the range $[-32767, 32767]$ using the
 formula
 $$
     o = \frac{65536\times(x-min)}{max-min} - 32767

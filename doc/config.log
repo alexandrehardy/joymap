@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023 on Slackware) (preloaded format=pdflatex 2023.10.11)  26 OCT 2024 10:22
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023 on Slackware) (preloaded format=pdflatex 2023.10.11)  24 MAY 2025 14:06
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -60,17 +60,18 @@ ds or strings. Strings
 
 [2{/usr/share/texmf-dist/fonts/enc/dvips/cm-super/cm-super-ts1.enc}]
 LaTeX Font Info:    External font `cmex10' loaded for size
-(Font)              <7> on input line 95.
+(Font)              <7> on input line 99.
 LaTeX Font Info:    External font `cmex10' loaded for size
-(Font)              <5> on input line 95.
+(Font)              <5> on input line 99.
  [3]
-Overfull \hbox (1.49698pt too wide) in paragraph at lines 163--172
+[4]
+Overfull \hbox (1.49698pt too wide) in paragraph at lines 167--176
 \OT1/cmtt/m/n/10 button vendor=0x068e product=0x00f4 src=2 target=kbd button="b
  REL
  []
 
-[4] [5]
-Overfull \hbox (27.74675pt too wide) in paragraph at lines 222--230
+[5]
+Overfull \hbox (27.74675pt too wide) in paragraph at lines 226--234
 \OT1/cmtt/m/n/10 ff vendor=0x054c product=0x0268 forces=square,triangle,sine,ru
 mble,gain
  []
@@ -83,7 +84,7 @@ Here is how much of TeX's memory you used:
  20984 multiletter control sequences out of 15000+600000
  517567 words of font info for 50 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 34i,6n,38p,178b,225s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 34i,6n,38p,237b,192s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/c
 mbx10.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx12.pfb></us
 r/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/share/texmf-
@@ -94,7 +95,7 @@ b></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/share/
 texmf-dist/fonts/type1/public/amsfonts/cm/cmtt10.pfb></usr/share/texmf-dist/fon
 ts/type1/public/amsfonts/cm/cmtt12.pfb></usr/share/texmf-dist/fonts/type1/publi
 c/cm-super/sfrm1000.pfb>
-Output written on config.pdf (7 pages, 145885 bytes).
+Output written on config.pdf (7 pages, 145800 bytes).
 PDF statistics:
  84 PDF objects out of 1000 (max. 8388607)
  52 compressed objects within 1 object stream
