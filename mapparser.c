@@ -749,6 +749,8 @@ static void parse_button() {
 static void parse_axis() {
     struct token t;
     int num;
+    char *output_min;
+    char *output_max;
     t=readtoken();
     parse_valuepairs();
     //printf("axis ");
@@ -766,6 +768,14 @@ static void parse_axis() {
     flags=lookup_dictionary(dict, "flags");
     min=lookup_dictionary(dict, "min");
     max=lookup_dictionary(dict, "max");
+    if (min==NULL) {
+        min=lookup_dictionary(dict, "imin");
+    }
+    if (max==NULL) {
+        max=lookup_dictionary(dict, "imax");
+    }
+    output_min=lookup_dictionary(dict, "omin");
+    output_max=lookup_dictionary(dict, "omax");
     deadzone=lookup_dictionary(dict, "deadzone");
     speed=lookup_dictionary(dict, "speed");
     instance=lookup_dictionary(dict, "number");
@@ -818,8 +828,10 @@ static void parse_axis() {
             parse_sequence(amap.minus, minus, base, amap.type);
             amap.axis=numeric(axis, 0);
             amap.flags=parse_flags(flags);
-            amap.min=numeric(min, -32768);
-            amap.max=numeric(max, 32767);
+            amap.input_min=numeric(min, 0);
+            amap.input_max=numeric(max, 0);
+            amap.output_min=numeric(output_min, -32768);
+            amap.output_max=numeric(output_max, 32767);
             amap.deadzone=numeric(deadzone, 0);
             amap.speed=numeric(speed, 0);
             if (amap.speed==0)

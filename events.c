@@ -678,20 +678,20 @@ static void process_axis(struct mapping *mapper, int axis, int value) {
     if (axes_remap==NULL) return;
     if (axes_remap[axis]==NULL) return;
 
-    if (axes_remap[axis]->min != axes_remap[axis]->max) {
-        if (axes_remap[axis]->min < axes_remap[axis]->max) {
-            if (value < axes_remap[axis]->min)
-                value = axes_remap[axis]->min;
-            if (value > axes_remap[axis]->max)
-                value = axes_remap[axis]->max;
+    if (axes_remap[axis]->input_min != axes_remap[axis]->input_max) {
+        if (axes_remap[axis]->input_min < axes_remap[axis]->input_max) {
+            if (value < axes_remap[axis]->input_min)
+                value = axes_remap[axis]->input_min;
+            if (value > axes_remap[axis]->input_max)
+                value = axes_remap[axis]->input_max;
         } else {
-            if (value > axes_remap[axis]->min)
-                value = axes_remap[axis]->min;
-            if (value < axes_remap[axis]->max)
-                value = axes_remap[axis]->max;
+            if (value > axes_remap[axis]->input_min)
+                value = axes_remap[axis]->input_min;
+            if (value < axes_remap[axis]->input_max)
+                value = axes_remap[axis]->input_max;
         }
         // sigh. use floating point because I am too lazy (right now) to work out an overflow free integer version
-        value = round(((value - axes_remap[axis]->min) * 65534.0) / (axes_remap[axis]->max - axes_remap[axis]->min) - 32767);
+        value = round(((value - axes_remap[axis]->input_min) * 65534.0) / (axes_remap[axis]->input_max - axes_remap[axis]->input_min) - 32767);
         value = clamp_int(value, -32767, 32767);
     }
 

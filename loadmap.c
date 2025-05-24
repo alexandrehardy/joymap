@@ -66,8 +66,8 @@ int main(int argc, char *argv[]) {
             set_num_axes(i, joysticks[i].axes);
             set_num_buttons(i, joysticks[i].buttons);
             for (j=0; j<joysticks[i].axes; j++) {
-                set_joystick_axis_min(i, j, axes[j].min);
-                set_joystick_axis_max(i, j, axes[j].max);
+                set_joystick_axis_min(i, j, axes[j].output_min);
+                set_joystick_axis_max(i, j, axes[j].output_max);
             }
             printf("joystick%d axes=%d buttons=%d.\n", i, joysticks[i].axes, joysticks[i].buttons);
         }

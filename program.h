@@ -136,8 +136,10 @@ struct program_axis_remap {
     uint16_t plus[MAX_SEQUENCE];   //if top bit set, release
     uint16_t minus[MAX_SEQUENCE];   //if top bit set, release
     int32_t saved_value;  // for implementing binary decisions
-    int32_t min;
-    int32_t max;
+    int32_t input_min;
+    int32_t input_max;
+    int32_t output_min;
+    int32_t output_max;
     int32_t deadzone;
     int32_t speed;
     int32_t instance;
