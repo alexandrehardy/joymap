@@ -65,6 +65,10 @@ int main(int argc, char *argv[]) {
         for (i=0; i<njoysticks; i++) {
             set_num_axes(i, joysticks[i].axes);
             set_num_buttons(i, joysticks[i].buttons);
+            for (j=0; j<joysticks[i].axes; j++) {
+                set_joystick_axis_min(i, j, axes[j].min);
+                set_joystick_axis_max(i, j, axes[j].max);
+            }
             printf("joystick%d axes=%d buttons=%d.\n", i, joysticks[i].axes, joysticks[i].buttons);
         }
 
@@ -131,7 +135,7 @@ int main(int argc, char *argv[]) {
     device_poll_timer = DEVICE_POLL_TIMER;
     while (1) {
         start = clock_millis();
-        poll_joystick_loop(timeout);
+        poll_joystick_loop();
         poll_ff();
         stop = clock_millis();
         timeout -= stop - start;

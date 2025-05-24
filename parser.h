@@ -23,9 +23,9 @@
 #define RELEASE   270
 #define PHALT     271
 #define PTHREAD   272
-#define NL        273    
-#define INCLUDE   274    
-#define PSIGNAL   275    
+#define NL        273
+#define INCLUDE   274
+#define PSIGNAL   275
 #define PEQ       276
 #define PNE       277
 #define PLE       278
@@ -80,7 +80,7 @@ struct token peektoken();
 void eattoken();
 struct token readtoken();
 void init_tokenizer();
-int numeric(char *s);
+int numeric(char *s, int defaultvalue);
 int parse_map(void);
 int has_program_instance(uint16_t vendor, uint16_t product, int instance);
 int max_program_instance(uint16_t vendor, uint16_t product);

@@ -46,6 +46,8 @@ struct joystick_device {
     int axes;
     int buttons;
     int fd;
+    int absmin[ABS_MAX + 1];
+    int absmax[ABS_MAX + 1];
     struct jscal cal;
     unsigned long absbits[ABS_UL];
     unsigned long keybits[KEY_UL];
@@ -55,16 +57,16 @@ struct joystick_device {
 };
 
 static struct joystick_device devices[NUM_JOYSTICKS]={
-    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
-    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
-    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
-    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
-    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
-    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
-    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
-    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
-    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0},
-    {0,0,-1, {0,0,1000}, {0}, {0}, {0}, 0}
+    {0,0,-1, {0}, {0}, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0}, {0}, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0}, {0}, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0}, {0}, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0}, {0}, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0}, {0}, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0}, {0}, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0}, {0}, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0}, {0}, {0,0,1000}, {0}, {0}, {0}, 0},
+    {0,0,-1, {0}, {0}, {0,0,1000}, {0}, {0}, {0}, 0}
 };
 
 static int mouse_fd;
@@ -103,6 +105,16 @@ void set_joystick_has_button(int js, int button) {
 void set_joystick_has_axis(int js, int axis) {
     if ((js<0)||(js>NUM_JOYSTICKS)) return;
     set_bit(devices[js].absbits, axis);
+}
+
+void set_joystick_axis_min(int js, int axis, int value) {
+    if ((js<0)||(js>NUM_JOYSTICKS)) return;
+    devices[js].absmin[axis]=value;
+}
+
+void set_joystick_axis_max(int js, int axis, int value) {
+    if ((js<0)||(js>NUM_JOYSTICKS)) return;
+    devices[js].absmax[axis]=value;
 }
 
 void set_joystick_ff_program(int js, struct program_force_remap *map) {
@@ -250,9 +262,9 @@ void register_devices(int add_code_device) {
         dev.ff_effects_max = devices[i].max_effects;
 
         for (j = 0; j < ABS_MAX + 1; j++) {
-            dev.absmax[j] = 32767;
-            dev.absmin[j] = -32767;
-            dev.absfuzz[i] = 0;
+            dev.absmin[j] = devices[i].absmin[j];
+            dev.absmax[j] = devices[i].absmax[j];
+            dev.absfuzz[j] = 0;
             dev.absflat[j] = 0;
         }
         safe_write(devices[i].fd, &dev, sizeof(dev));
@@ -328,7 +340,7 @@ void register_devices(int add_code_device) {
 
         for (i = 0; i < ABS_MAX + 1; i++) {
             dev.absmax[i] = 32767;
-            dev.absmin[i] = -32767;
+            dev.absmin[i] = -32768;
             dev.absfuzz[i] = 256;
             dev.absflat[i] = 0;
         }

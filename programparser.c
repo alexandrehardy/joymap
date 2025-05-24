@@ -587,7 +587,7 @@ static void parse_unit() {
                 emit2(PUSH, sym, 0);
             break;
         case VALUE:
-            emitc(PUSH, numeric(t.value));
+            emitc(PUSH, numeric(t.value, 0));
             break;
         case '-':
             parse_unit();
@@ -767,7 +767,7 @@ static void parse_var(int global) {
             if (t.type!=VALUE) {
                 reportline(t.line, t.pos, "Only constant array dimensions are allowed");
                 size=1;
-            } else size=numeric(t.value);
+            } else size=numeric(t.value, 0);
             if (t.type!=']') {
                 eattoken();
                 t=peektoken();

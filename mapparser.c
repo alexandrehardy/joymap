@@ -103,11 +103,11 @@ static int isnum(char *s) {
     return 1;
 }
 
-int numeric(char *s) {
+int numeric(char *s, int defaultvalue) {
     int r=0;
     int sign = 1;
     char msg[256];
-    if (s==NULL) return 0;
+    if (s==NULL) return defaultvalue;
     if (s[0] == '-') {
         sign = -1;
         s++;
@@ -244,7 +244,7 @@ static void parse_sequence(uint16_t *sequence, char *s, int base, int type) {
         } else if ((base==DEVICE_MOUSE)&&(type==TYPE_BUTTON)) {
             base=BTN_MOUSE;
         } else base=0;
-        sequence[0]=numeric(s)+base;
+        sequence[0]=numeric(s, 0)+base;
         sequence[1]=SEQUENCE_DONE;
     } else {
         p=s;
@@ -618,13 +618,13 @@ static void parse_shift() {
         if (has_required(dict, "src", NULL)) {
             map.program=PROGRAM_BUTTON_REMAP;
             if (id!=NULL)
-                map.joystick=numeric(id);
+                map.joystick=numeric(id, 0);
             else
                 map.joystick=255;
-            map.vendor=numeric(vendor);
-            map.product=numeric(product);
-            map.instance=numeric(instance);
-            map.srcbutton=numeric(src)+BTN_JOYSTICK;
+            map.vendor=numeric(vendor, 0);
+            map.product=numeric(product, 0);
+            map.instance=numeric(instance, 0);
+            map.srcbutton=numeric(src, 0)+BTN_JOYSTICK;
             map.type=TYPE_SHIFT;
             map.flags=FLAG_NONE;
             buttons[nbuttons]=map;
@@ -652,13 +652,13 @@ static void parse_script() {
     } else {
         if (has_required(dict, "device", NULL)) {
             if (id!=NULL)
-                script.id=numeric(id);
+                script.id=numeric(id, 0);
             else
                 script.id=-1;
-            script.vendor=numeric(vendor);
-            script.product=numeric(product);
-            script.device=numeric(device);
-            script.instance=numeric(instance);
+            script.vendor=numeric(vendor, 0);
+            script.product=numeric(product, 0);
+            script.device=numeric(device, 0);
+            script.instance=numeric(instance, 0);
             scriptassign[nscript]=script;
             nscript++;
         }
@@ -689,17 +689,17 @@ static void parse_button() {
         if (has_required(dict, "src", "target", NULL)) {
             map.program=PROGRAM_BUTTON_REMAP;
             if (id!=NULL)
-                map.joystick=numeric(id);
+                map.joystick=numeric(id, 0);
             else
                 map.joystick=255;
-            map.vendor=numeric(vendor);
-            map.product=numeric(product);
+            map.vendor=numeric(vendor, 0);
+            map.product=numeric(product, 0);
             base=get_device(target);
-            map.device=base+(numeric(device)&0xF);
+            map.device=base+(numeric(device, 0)&0xF);
             map.type=get_type(target,dict);
-            map.instance=numeric(instance);
+            map.instance=numeric(instance, 0);
             if (base==DEVICE_JOYSTICK) {
-                num=numeric(device);
+                num=numeric(device, 0);
                 if (num>8) {
                     report("Maximum of 8 joysticks allowed");
                 } else {
@@ -707,19 +707,19 @@ static void parse_button() {
                         njoysticks=num+1;
                     }
                     if (map.type==TYPE_AXIS) {
-                        if (joysticks[num].axes<=numeric(axis))
-                            joysticks[num].axes=numeric(axis)+1;
-                        set_joystick_has_axis(num, numeric(axis));
+                        if (joysticks[num].axes<=numeric(axis, 0))
+                            joysticks[num].axes=numeric(axis, 0)+1;
+                        set_joystick_has_axis(num, numeric(axis, 0));
                     }
                     if (map.type==TYPE_BUTTON) {
-                        if (joysticks[num].buttons<=numeric(button))
-                            joysticks[num].buttons=numeric(button)+1;
-                        set_joystick_has_button(num, numeric(button));
+                        if (joysticks[num].buttons<=numeric(button, 0))
+                            joysticks[num].buttons=numeric(button, 0)+1;
+                        set_joystick_has_button(num, numeric(button, 0));
                     }
                 }
             }
-            map.srcbutton=numeric(src)+BTN_JOYSTICK;
-            map.speed=numeric(speed);
+            map.srcbutton=numeric(src, 0)+BTN_JOYSTICK;
+            map.speed=numeric(speed, 0);
             if (map.speed==0)
                 map.speed=8;
             map.flags=parse_flags(flags);
@@ -775,19 +775,19 @@ static void parse_axis() {
         if (has_required(dict, "src", "target", NULL)) {
             amap.program=PROGRAM_AXIS_REMAP;
             if (id!=NULL)
-                amap.joystick=numeric(id);
+                amap.joystick=numeric(id, 0);
             else
                 amap.joystick=255;
-            amap.vendor=numeric(vendor);
-            amap.product=numeric(product);
-            amap.srcaxis=numeric(src);
+            amap.vendor=numeric(vendor, 0);
+            amap.product=numeric(product, 0);
+            amap.srcaxis=numeric(src, 0);
             base=get_device(target);
-            amap.device=base+(numeric(device)&0xF);
+            amap.device=base+(numeric(device, 0)&0xF);
             amap.type=get_type(target,dict);
             amap.saved_value = 0;
-            amap.instance=numeric(instance);
+            amap.instance=numeric(instance, 0);
             if  (base==DEVICE_JOYSTICK) {
-                num=numeric(device);
+                num=numeric(device, 0);
                 if (num>8) {
                     report("Maximum of 8 joysticks allowed");
                 } else {
@@ -795,17 +795,17 @@ static void parse_axis() {
                         njoysticks=num+1;
                     }
                     if (amap.type==TYPE_AXIS) {
-                        if (joysticks[num].axes<=numeric(axis))
-                            joysticks[num].axes=numeric(axis)+1;
-                        set_joystick_has_axis(num, numeric(axis));
+                        if (joysticks[num].axes<=numeric(axis, 0))
+                            joysticks[num].axes=numeric(axis, 0)+1;
+                        set_joystick_has_axis(num, numeric(axis, 0));
                     }
                     if (amap.type==TYPE_BUTTON) {
-                        if (joysticks[num].buttons<=numeric(plus))
-                            joysticks[num].buttons=numeric(plus)+1;
-                        if (joysticks[num].buttons<=numeric(minus))
-                            joysticks[num].buttons=numeric(minus)+1;
-                        set_joystick_has_button(num, numeric(plus));
-                        set_joystick_has_button(num, numeric(minus));
+                        if (joysticks[num].buttons<=numeric(plus, 0))
+                            joysticks[num].buttons=numeric(plus, 0)+1;
+                        if (joysticks[num].buttons<=numeric(minus, 0))
+                            joysticks[num].buttons=numeric(minus, 0)+1;
+                        set_joystick_has_button(num, numeric(plus, 0));
+                        set_joystick_has_button(num, numeric(minus, 0));
                     }
                 }
             }
@@ -816,12 +816,12 @@ static void parse_axis() {
             } else base=0;
             parse_sequence(amap.plus, plus, base, amap.type);
             parse_sequence(amap.minus, minus, base, amap.type);
-            amap.axis=numeric(axis);
+            amap.axis=numeric(axis, 0);
             amap.flags=parse_flags(flags);
-            amap.min=numeric(min);
-            amap.max=numeric(max);
-            amap.deadzone=numeric(deadzone);
-            amap.speed=numeric(speed);
+            amap.min=numeric(min, -32768);
+            amap.max=numeric(max, 32767);
+            amap.deadzone=numeric(deadzone, 0);
+            amap.speed=numeric(speed, 0);
             if (amap.speed==0)
                 amap.speed=32767;
             axes[naxes]=amap;
@@ -849,21 +849,21 @@ static void parse_force_feedback() {
     } else {
         ffmap.program=PROGRAM_FORCE_REMAP;
         if (id!=NULL)
-            ffmap.joystick=numeric(id);
+            ffmap.joystick=numeric(id, 0);
         else
             ffmap.joystick=255;
-        ffmap.vendor=numeric(vendor);
-        ffmap.product=numeric(product);
-        ffmap.device=DEVICE_JOYSTICK + (numeric(device)&0xF);
-        ffmap.instance=numeric(instance);
+        ffmap.vendor=numeric(vendor, 0);
+        ffmap.product=numeric(product, 0);
+        ffmap.device=DEVICE_JOYSTICK + (numeric(device, 0)&0xF);
+        ffmap.instance=numeric(instance, 0);
         ffmap.forces=parse_forces(force_flags);
         ffmap.allocated=NULL;
-        ffmap.max_effects=numeric(max);
+        ffmap.max_effects=numeric(max, 0);
         if (ffmap.max_effects == 0) {
             ffmap.max_effects = 1;
         }
         forces[nforces]=ffmap;
-        num=numeric(device);
+        num=numeric(device, 0);
         if (num>8) {
             report("Maximum of 8 joysticks allowed");
         } else {
@@ -890,18 +890,18 @@ static void parse_joystick() {
     if (device==NULL) {
         reportline(t.line, t.pos, "Must have device");
     } else {
-        num=numeric(device);
+        num=numeric(device, 0);
         if ((num<0)||(num>7)) reportline(t.line, t.pos, "Joystick must be 0-7");
         //printf("joystick ");
         //show_dictionary(dict);
         //printf("\n");
         if (num>=njoysticks) njoysticks=num+1;
         if (axes!=NULL)
-            joysticks[num].axes=numeric(axes);
+            joysticks[num].axes=numeric(axes, 0);
         else
             joysticks[num].axes=0;
         if (buttons!=NULL)
-            joysticks[num].buttons=numeric(buttons);
+            joysticks[num].buttons=numeric(buttons, 0);
         else
             joysticks[num].buttons=0;
     }
@@ -932,7 +932,7 @@ static void parse_joysticks() {
     printf("joysticks ");
     if (t.type!=VALUE) {
         reportline(t.line, t.pos, "Value expected");
-    } else num=numeric(t.value);
+    } else num=numeric(t.value, 0);
     t=readtoken();
     while ((t.type!=NL)&&(t.type!=EOF)) {
         reportline(t.line, t.pos, "No further token expected on this line");

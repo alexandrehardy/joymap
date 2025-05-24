@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <math.h>
 #include "config.h"
 #include "mapper.h"
 
@@ -87,6 +88,12 @@ static uint16_t shift_product;
 static uint16_t shift_button;
 struct mapping *devices[MAX_DEVICES];
 struct event_device event_devices[MAX_EVENTS] = {0};
+
+int clamp_int(int value, int min, int max) {
+    if (value < min) value = min;
+    else if (value > max) value = max;
+    return value;
+}
 
 void set_event_input_calibrate(int set) {
     event_calibrate = set;
@@ -190,7 +197,7 @@ struct mapping *get_device_by_vendor(uint16_t vendor, uint16_t product, int inst
                 mapper->map[1].button_press[j]=NULL;
                 mapper->map[1].button_release[j]=NULL;
             }
-        
+
             for (j=0; j<ABS_MAX+1; j++) {
                 mapper->map[0].axes[j]=NULL;
                 mapper->map[1].axes[j]=NULL;
@@ -684,9 +691,8 @@ static void process_axis(struct mapping *mapper, int axis, int value) {
                 value = axes_remap[axis]->max;
         }
         // sigh. use floating point because I am too lazy (right now) to work out an overflow free integer version
-        value = ((value - axes_remap[axis]->min) * 65536.0) / (axes_remap[axis]->max - axes_remap[axis]->min) - 32768;
-        if (value < -32767) value = -32767;
-        if (value > 32767) value = 32767;
+        value = round(((value - axes_remap[axis]->min) * 65534.0) / (axes_remap[axis]->max - axes_remap[axis]->min) - 32767);
+        value = clamp_int(value, -32767, 32767);
     }
 
     if ((value >= -axes_remap[axis]->deadzone) && (value <= axes_remap[axis]->deadzone)) {
@@ -694,9 +700,10 @@ static void process_axis(struct mapping *mapper, int axis, int value) {
     } else if (axes_remap[axis]->deadzone) {
         // we don't want a sudden jump in values. rescale it.
         if (value < 0)
-            value = (value + axes_remap[axis]->deadzone) * 32767.0 / (32767 - axes_remap[axis]->deadzone);
+            value = round((value + axes_remap[axis]->deadzone) * 32767.0 / (32767 - axes_remap[axis]->deadzone));
         else
-            value = (value - axes_remap[axis]->deadzone) * 32767.0 / (32767 - axes_remap[axis]->deadzone);
+            value = round((value - axes_remap[axis]->deadzone) * 32767.0 / (32767 - axes_remap[axis]->deadzone));
+        value = clamp_int(value, -32767, 32767);
     }
 
     if (axes_remap[axis]->flags&FLAG_BINARY) {
