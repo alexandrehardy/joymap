@@ -460,7 +460,7 @@ static struct token logchartype(int nc) {
     if ((pc=='|')&&(nc=='|')) {
         t.value[1]='-';
         t.value[2]='\0';
-        t.type=PAND;
+        t.type=POR;
         eatchar();
     }
     return t;
