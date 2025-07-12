@@ -60,6 +60,7 @@ struct mapping {
     int effect_map[MAX_EFFECTS];
     int inverse_effect_map[MAX_EFFECTS];
     struct event_device *event_device;
+    uint16_t shift_button;
 };
 
 struct calibration {
@@ -83,9 +84,6 @@ static int nograb=0;
 static int shifted=0;
 static int event_calibrate=0;
 static int fake_ff_constant=0;
-static uint16_t shift_vendor;
-static uint16_t shift_product;
-static uint16_t shift_button;
 struct mapping *devices[MAX_DEVICES];
 struct event_device event_devices[MAX_EVENTS] = {0};
 
@@ -591,11 +589,9 @@ static void process_key(struct mapping *mapper, int key, int value) {
     int i, j;
     struct program_button_remap **button_remap;
 
-    if ((mapper->vendor==shift_vendor)||(mapper->product==shift_product)) {
-        if (key==shift_button) {
-            shifted=value;
-            if (shifted!=0) shifted=1;
-        }
+    if (key==mapper->shift_button) {
+        shifted=value;
+        if (shifted!=0) shifted=1;
     }
 
     if ((mapper->vendor!=0x00ff)||(mapper->product!=0x0000))
@@ -870,9 +866,7 @@ void remap_button(struct program_button_remap *btn) {
     if (btn->flags&FLAG_SHIFT) shifted=1;
 
     if (btn->type==TYPE_SHIFT) {
-        shift_vendor=btn->vendor;
-        shift_product=btn->product;
-        shift_button=btn->srcbutton;
+        mapper->shift_button=btn->srcbutton;
     } else {
         if (btn->flags&FLAG_RELEASE)
             mapper->map[shifted].button_release[btn->srcbutton]=btn;
