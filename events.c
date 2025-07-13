@@ -61,6 +61,7 @@ struct mapping {
     int inverse_effect_map[MAX_EFFECTS];
     struct event_device *event_device;
     uint16_t shift_button;
+    uint16_t shift_bit;
 };
 
 struct calibration {
@@ -82,6 +83,8 @@ struct event_device {
 
 static int nograb=0;
 static int shifted=0;
+static uint32_t next_shift_bit=1;
+static uint32_t shift_bits=0;
 static int event_calibrate=0;
 static int fake_ff_constant=0;
 struct mapping *devices[MAX_DEVICES];
@@ -590,8 +593,12 @@ static void process_key(struct mapping *mapper, int key, int value) {
     struct program_button_remap **button_remap;
 
     if (key==mapper->shift_button) {
-        shifted=value;
-        if (shifted!=0) shifted=1;
+        if (value==0) {
+            shift_bits&=~(mapper->shift_bit);
+        } else {
+            shift_bits|=mapper->shift_bit;
+        }
+        shifted=(shift_bits)?1:0;
     }
 
     if ((mapper->vendor!=0x00ff)||(mapper->product!=0x0000))
@@ -867,6 +874,12 @@ void remap_button(struct program_button_remap *btn) {
 
     if (btn->type==TYPE_SHIFT) {
         mapper->shift_button=btn->srcbutton;
+        mapper->shift_bit = next_shift_bit;
+        if (next_shift_bit > (1 << 30)) {
+            fprintf(stderr, "Too many shift buttons, some shift buttons will not work correctly when pressed simulaneously with other shift buttons\n");
+        } else {
+            next_shift_bit *= 2;
+        }
     } else {
         if (btn->flags&FLAG_RELEASE)
             mapper->map[shifted].button_release[btn->srcbutton]=btn;
